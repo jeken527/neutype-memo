@@ -1045,6 +1045,18 @@
     showToast._t = setTimeout(() => el.toastMsg.classList.remove('show'), 2200);
   }
 
+// 온라인/오프라인 상태 표시 (OFFLINE LOCAL : OFF / ONLINE : ON)
+  function updateNetworkStatus() {
+    if (navigator.onLine) {
+      el.netStatusBox.innerHTML = `<span>ON</span>`;
+    } else {
+      el.netStatusBox.innerHTML = `<span>OFF</span>`;
+    }
+  }
+
+  window.addEventListener('online', updateNetworkStatus);
+  window.addEventListener('offline', updateNetworkStatus);
+  
   function saveState(updateStatus = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (updateStatus) {
