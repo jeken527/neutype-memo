@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEUTYPE MEMO</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg-base: #fdfdfd;
+    --bg-surface: #fdfdfd;
+    --bg-paper: #fdfdfd;
+    --text-main: #1a1a1a;
+    --text-muted: #666666;
+    --text-light: #999999;
+    --border-subtle: #e6e6e6;
+    --shadow-dark: #e2e2e2;
+    --shadow-light: #ffffff;
+    --font-mono: 'IBM Plex Mono', 'Courier Prime', 'Noto Sans KR', monospace;
+    --ctrl-h: 34px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  /* 메인 앱 컨테이너 */
+  .app-shell {
+    width: 100%;
+    max-width: 1340px;
+    height: 100%;
+    background: var(--bg-base);
+    border-radius: 22px;
+    border: 1px solid #f2f2f2;
+    box-shadow: 10px 10px 22px var(--shadow-dark), -10px -10px 22px var(--shadow-light);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 뉴모피즘 버튼 (높이 통일 기준) */
+  .neu-btn {
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
+    color: #141414;
+    padding: 0 12px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    border-radius: 9px;
+    background: #fdfdfd;
+    cursor: pointer;
+    border: 1px solid #f0f0f0;
+    transition: all 0.16s ease;
+    box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  .neu-btn:hover:not(:disabled) {
+    border-color: #ffffff;
+    background: #fafafa;
+  }
+
+  .neu-btn:active:not(:disabled),
+  .neu-btn.active {
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    background: #f8f8f8;
+    border-color: #e8e8e8;
+  }
+
+  .neu-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+  }
+
+  .neu-icon-btn {
+    width: var(--ctrl-h);
+    min-width: var(--ctrl-h);
+    padding: 0;
+    font-size: 13px;
+  }
+
+  /* 뉴모피즘 음각 입력창 & 셀렉트 (버튼과 동일 높이) */
+  .neu-inset {
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
+    background: #fdfdfd;
+    border-radius: 9px;
+    border: 1px solid #efefef;
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+  }
+
+  .neu-select {
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
+    appearance: none;
+    background-color: #fdfdfd;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 0 26px 0 11px;
+    border-radius: 9px;
+    border: 1px solid #f0f0f0;
+    box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    cursor: pointer;
+    outline: none;
+    line-height: 1;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 12px;
+  }
+
+  .neu-select:hover {
+    border-color: #ffffff;
+  }
+
+  .neu-select:active {
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+  }
+
+  /* 1. 최상단 타이틀바: 좌측 새로고침 / 중앙 타이틀 / 우측 끝 상태박스 */
+  .top-bar {
+    height: 54px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-base);
+    flex-shrink: 0;
+  }
+
+  .top-left {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .app-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--text-main);
+    text-align: center;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .net-status-box {
+    height: var(--ctrl-h);
+    padding: 0 12px;
+    border-radius: 9px;
+    background: #fdfdfd;
+    border: 1px solid #efefef;
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* 2. 타이틀 바 바로 아래 중앙 정렬 메뉴 줄 (NEW / FILE / EDIT / FORM) */
+  .sub-menu-bar {
+    height: 46px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-base);
+    flex-shrink: 0;
+  }
+
+  /* 드롭다운 공통 */
+  .dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .dropdown-panel {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 170px;
+    background: #fdfdfd;
+    border: 1px solid #f2f2f2;
+    border-radius: 12px;
+    box-shadow: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
+    padding: 6px;
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .dropdown-panel.align-left {
+    left: 0;
+    transform: none;
+  }
+
+  .dropdown-panel.show {
+    display: flex;
+  }
+
+  .dropdown-item {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--text-main);
+    background: #fdfdfd;
+    border: none;
+    text-align: left;
+    transition: background 0.14s ease;
+  }
+
+  .dropdown-item:hover {
+    background: #f3f3f3;
+  }
+
+  .color-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 4px;
+    border: 1px solid #c8c8c8;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* 메인 레이아웃 */
+  .main-body {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* 좌측 사이드바 (세로 스크롤 탭) */
+  .sidebar {
+    width: 270px;
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-base);
+    flex-shrink: 0;
+  }
+
+  .sidebar-sticky-top {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-base);
+    z-index: 2;
+  }
+
+  .new-note-btn {
+    width: 100%;
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .tab-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tab-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .tab-list::-webkit-scrollbar-thumb {
+    background: #e2e2e2;
+    border-radius: 3px;
+  }
+
+  .note-tab {
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: #fdfdfd;
+    border: 1px solid #f2f2f2;
+    box-shadow: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+  }
+
+  .note-tab:hover {
+    border-color: #ffffff;
+  }
+
+  .note-tab.active {
+    background: #fdfdfd;
+    box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+    border-color: #ebebeb;
+  }
+
+  .note-tab-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding-right: 22px;
+  }
+
+  .note-tab-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .note-tab-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .note-tab-cat {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #fdfdfd;
+    box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .note-tab-preview {
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+
+  /* 메모 카드 우측 상단 북마크 버튼 */
+  .bookmark-btn {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid #f0f0f0;
+    background: #fdfdfd;
+    box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #b5b5b5;
+    transition: all 0.15s ease;
+  }
+
+  .bookmark-btn:hover {
+    color: #333333;
+  }
+
+  .bookmark-btn.bookmarked {
+    color: #111111;
+    font-weight: 700;
+    box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+  }
+
+  .note-tab-del {
+    font-size: 10px;
+    color: #999;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .note-tab-del:hover {
+    color: #111;
+    font-weight: 700;
+  }
+
+  /* 우측 에디터 영역 */
+  .editor-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-base);
+  }
+
+  /* 메모 제목 작성줄 */
+  .title-row {
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .title-input {
+    flex: 1;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    outline: none;
+    user-select: text;
+  }
+
+  /* 서식 툴바 (FORM 버튼 / Ctrl+Shift+F 로 접기/펼치기) */
+  .toolbar-row {
+    padding: 8px 18px;
+    display: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: #fdfdfd;
+  }
+
+  .toolbar-row.open {
+    display: flex;
+  }
+
+  .toolbar-divider {
+    width: 1px;
+    height: 22px;
+    background: #e4e4e4;
+    margin: 0 3px;
+  }
+
+  /* 작업 공간 */
+  .workspace {
+    flex: 1;
+    padding: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* 일반 메모장 시트 */
+  .paper-sheet {
+    flex: 1;
+    background: var(--bg-paper);
+    border-radius: 16px;
+    border: 1px solid #f2f2f2;
+    box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+    padding: 24px 28px;
+    overflow-y: auto;
+    outline: none;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text-main);
+    user-select: text;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .paper-sheet.nowrap {
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  .paper-sheet:empty:before {
+    content: "타자기로 타이핑하듯 자유롭게 기록하세요...";
+    color: #aaaaaa;
+    pointer-events: none;
+  }
+
+  /* 체크박스 아이템 스타일 */
+  .memo-check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+  }
+  .memo-check-row input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #222222;
+    cursor: pointer;
+  }
+  .memo-check-row.checked span {
+    text-decoration: line-through;
+    color: #888888;
+  }
+
+  /* 스크랩북 모드 UI */
+  .scrapbook-wrapper {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .scrapbook-wrapper.active {
+    display: flex;
+  }
+
+  .scrapbook-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #fdfdfd;
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .scrapbook-controls-left,
+  .scrapbook-controls-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .scrapbook-canvas {
+    flex: 1;
+    position: relative;
+    background-color: var(--bg-paper);
+    border-radius: 16px;
+    border: 1px solid #f2f2f2;
+    box-shadow: inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light);
+    overflow: auto;
+    background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  /* 스크랩북 개별 아이템 (상단 핸들 순백 #fdfdfd) */
+  .sb-item {
+    position: absolute;
+    background: #fdfdfd;
+    border: 1px solid #e6e6e6;
+    border-radius: 10px;
+    box-shadow: 5px 5px 12px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+    min-width: 110px;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.14s ease;
+  }
+
+  .sb-item.selected {
+    border: 1.5px solid #444444;
+    box-shadow: 6px 6px 14px #d4d4d4, -4px -4px 10px var(--shadow-light);
+    z-index: 20;
+  }
+
+  .sb-item-handle {
+    height: 20px;
+    background: #fdfdfd;
+    border-bottom: 1px solid #f1f1f1;
+    border-radius: 9px 9px 0 0;
+    cursor: move;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 10px;
+    color: #888888;
+  }
+
+  .sb-item-del {
+    cursor: pointer;
+    font-weight: 700;
+    color: #777777;
+    padding: 0 2px;
+  }
+  .sb-item-del:hover {
+    color: #000000;
+  }
+
+  .sb-text-content {
+    flex: 1;
+    padding: 10px 12px;
+    outline: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+    color: #1a1a1a;
+    user-select: text;
+    overflow-y: auto;
+    word-break: break-word;
+  }
+
+  .sb-img-content {
+    width: 100%;
+    height: calc(100% - 20px);
+    object-fit: contain;
+    display: block;
+    border-radius: 0 0 9px 9px;
+    pointer-events: none;
+  }
+
+  .sb-embed-frame {
+    width: 100%;
+    height: calc(100% - 20px);
+    border: none;
+    border-radius: 0 0 9px 9px;
+    background: #fdfdfd;
+    flex: 1;
+  }
+
+  .sb-resize-handle {
+    width: 13px;
+    height: 13px;
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    cursor: nwse-resize;
+    background: linear-gradient(135deg, transparent 50%, #bbbbbb 50%);
+    border-radius: 0 0 8px 0;
+  }
+
+  /* 스마트 스냅 가이드라인 */
+  .snap-guide-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    border-left: 1px dashed #666666;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  .snap-guide-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    border-top: 1px dashed #666666;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* 스크랩북 우클릭 컨텍스트 메뉴 */
+  .context-menu {
+    position: fixed;
+    min-width: 165px;
+    background: #fdfdfd;
+    border: 1px solid #f0f0f0;
+    border-radius: 11px;
+    box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light);
+    padding: 5px;
+    z-index: 500;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .context-menu.show {
+    display: flex;
+  }
+
+  /* 하단 상태바: 보관 -> 줄, 열 -> 글자수 */
+  .status-bar {
+    height: 36px;
+    padding: 0 20px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-base);
+    flex-shrink: 0;
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* 모달 오버레이 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(253, 253, 253, 0.78);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 400px;
+    max-width: 92vw;
+    background: #fdfdfd;
+    border-radius: 18px;
+    border: 1px solid #f2f2f2;
+    box-shadow: 10px 10px 22px var(--shadow-dark), -10px -10px 22px var(--shadow-light);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .modal-input {
+    width: 100%;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+  }
+
+  .cat-manage-list {
+    max-height: 190px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .cat-manage-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: #fdfdfd;
+    box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+    font-size: 12px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 48px;
+    right: 28px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #fdfdfd;
+    border: 1px solid #f0f0f0;
+    box-shadow: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
+    font-size: 12px;
+    color: var(--text-main);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.22s ease;
+    pointer-events: none;
+    z-index: 1200;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 1. 최상단 타이틀바 -->
+  <header class="top-bar">
+    <div class="top-left">
+      <button class="neu-btn neu-icon-btn" id="btnRefresh" title="데이터 새로고침">↻</button>
+    </div>
+    <div class="app-title">NEUTYPE MEMO</div>
+    <div class="top-right">
+      <div class="net-status-box" id="netStatusBox">
+        <span>OFFLINE LOCAL :</span>
+        <strong id="netStatusValue">OFF</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. 중앙 정렬 메뉴 줄 (NEW / FILE / EDIT / FORM) -->
+  <nav class="sub-menu-bar">
+    <button class="neu-btn" id="btnMenuNew">NEW</button>
+
+    <div class="dropdown-wrap">
+      <button class="neu-btn" id="btnMenuFile">FILE</button>
+      <div class="dropdown-panel" id="fileDropdownPanel">
+        <button class="dropdown-item" id="fileCatManage">카테고리 관리</button>
+        <button class="dropdown-item" id="fileExternalSave">외부 저장</button>
+        <button class="dropdown-item" id="fileRestore">복원</button>
+      </div>
+    </div>
+
+    <div class="dropdown-wrap">
+      <button class="neu-btn" id="btnMenuEdit">EDIT</button>
+      <div class="dropdown-panel" id="editDropdownPanel">
+        <button class="dropdown-item" id="editFindReplace">찾기 / 바꾸기</button>
+        <button class="dropdown-item" id="editWordWrap">
+          <span>자동 줄바꿈</span>
+          <strong id="wrapStatusText">ON</strong>
+        </button>
+      </div>
+    </div>
+
+    <button class="neu-btn" id="btnMenuForm" title="서식 툴바 접기/펼치기 (Ctrl+Shift+F)">FORM</button>
+  </nav>
+
+  <!-- 메인 바디 -->
+  <div class="main-body">
+    <!-- 좌측 사이드바 -->
+    <aside class="sidebar">
+      <div class="sidebar-sticky-top">
+        <button class="neu-btn new-note-btn" id="btnNewNote">[+] 새 메모 만들기</button>
+        <select class="neu-select" id="filterCategorySelect" title="카테고리 필터"></select>
+      </div>
+      <div class="tab-list" id="noteTabList"></div>
+    </aside>
+
+    <!-- 우측 에디터 영역 -->
+    <main class="editor-area">
+      <!-- 제목 줄 -->
+      <div class="title-row">
+        <button class="neu-btn" id="btnApplyTimestamp" title="현재 일시를 제목으로 적용">일시적용</button>
+        <input type="text" class="neu-inset title-input" id="noteTitleInput" placeholder="메모 제목 (비워두면 저장 일시 자동 지정)">
+        <select class="neu-select" id="noteCategorySelect" title="메모 카테고리 지정"></select>
+        <button class="neu-btn" id="btnSaveNote">저장</button>
+      </div>
+
+      <!-- 서식 툴바 (기본 숨김, FORM 또는 Ctrl+Shift+F로 토글) -->
+      <div class="toolbar-row" id="formatToolbar">
+        <button class="neu-btn neu-icon-btn" data-cmd="formatBlock" data-val="H2" title="제목">H</button>
+        <button class="neu-btn neu-icon-btn" data-cmd="insertUnorderedList" title="말머리">•</button>
+        <button class="neu-btn neu-icon-btn" id="btnInsertCheckbox" title="체크박스">☑</button>
+        <button class="neu-btn neu-icon-btn" id="btnInsertDatetime" title="현재일시 삽입">🕒</button>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- 글자 크기 (기본 14px = fontSize 3) -->
+        <select class="neu-select" id="fontSizeSelect" title="글자 크기">
+          <option value="2">12px</option>
+          <option value="3" selected>14px</option>
+          <option value="4">18px</option>
+          <option value="5">24px</option>
+          <option value="6">32px</option>
+        </select>
+
+        <button class="neu-btn neu-icon-btn" data-cmd="bold" title="굵기 (Ctrl+B)"><b>B</b></button>
+        <button class="neu-btn neu-icon-btn" data-cmd="italic" title="기울기 (Ctrl+I)"><i>I</i></button>
+        <button class="neu-btn neu-icon-btn" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>U</u></button>
+        <button class="neu-btn neu-icon-btn" data-cmd="strikeThrough" title="취소선"><s>S</s></button>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- 글자 색 드롭다운 -->
+        <div class="dropdown-wrap">
+          <button class="neu-btn" id="btnTextColor" title="글자 색">A ▾</button>
+          <div class="dropdown-panel align-left" id="textColorPanel">
+            <button class="dropdown-item" data-forecolor="#1a1a1a"><span>검은색</span><span class="color-dot" style="background:#1a1a1a;"></span></button>
+            <button class="dropdown-item" data-forecolor="#777777"><span>회색</span><span class="color-dot" style="background:#777777;"></span></button>
+            <button class="dropdown-item" data-forecolor="#ffffff"><span>흰색</span><span class="color-dot" style="background:#ffffff;"></span></button>
+            <button class="dropdown-item" data-forecolor="#b91c1c"><span>붉은색</span><span class="color-dot" style="background:#b91c1c;"></span></button>
+          </div>
+        </div>
+
+        <!-- 글자 바탕색 드롭다운 (페인트통 SVG) -->
+        <div class="dropdown-wrap">
+          <button class="neu-btn" id="btnBgColor" title="글자 바탕색">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/>
+              <path d="m5 2 5 5"/>
+              <path d="M2 13h15"/>
+              <path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-3.5 2-3.5s2 1.9 2 3.5Z"/>
+            </svg>
+            <span>▾</span>
+          </button>
+          <div class="dropdown-panel align-left" id="bgColorPanel">
+            <button class="dropdown-item" data-hilitecolor="transparent"><span>없음</span><span class="color-dot" style="background:transparent;"></span></button>
+            <button class="dropdown-item" data-hilitecolor="#dcdcdc"><span>회색</span><span class="color-dot" style="background:#dcdcdc;"></span></button>
+            <button class="dropdown-item" data-hilitecolor="#1a1a1a"><span>검은색</span><span class="color-dot" style="background:#1a1a1a;"></span></button>
+            <button class="dropdown-item" data-hilitecolor="#ffffff"><span>흰색</span><span class="color-dot" style="background:#ffffff;"></span></button>
+            <button class="dropdown-item" data-hilitecolor="#fecaca"><span>붉은색</span><span class="color-dot" style="background:#fecaca;"></span></button>
+          </div>
+        </div>
+
+        <button class="neu-btn neu-icon-btn" data-cmd="removeFormat" title="서식 지우기">Tx</button>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- 가로줄 정렬 아이콘 -->
+        <button class="neu-btn neu-icon-btn" data-cmd="justifyLeft" title="왼쪽 정렬">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <rect x="2" y="2.5" width="12" height="1.6" rx="0.8"/>
+            <rect x="2" y="5.7" width="7.5" height="1.6" rx="0.8"/>
+            <rect x="2" y="8.9" width="12" height="1.6" rx="0.8"/>
+            <rect x="2" y="12.1" width="7.5" height="1.6" rx="0.8"/>
+          </svg>
+        </button>
+        <button class="neu-btn neu-icon-btn" data-cmd="justifyCenter" title="가운데 정렬">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <rect x="2" y="2.5" width="12" height="1.6" rx="0.8"/>
+            <rect x="4.25" y="5.7" width="7.5" height="1.6" rx="0.8"/>
+            <rect x="2" y="8.9" width="12" height="1.6" rx="0.8"/>
+            <rect x="4.25" y="12.1" width="7.5" height="1.6" rx="0.8"/>
+          </svg>
+        </button>
+        <button class="neu-btn neu-icon-btn" data-cmd="justifyRight" title="오른쪽 정렬">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <rect x="2" y="2.5" width="12" height="1.6" rx="0.8"/>
+            <rect x="6.5" y="5.7" width="7.5" height="1.6" rx="0.8"/>
+            <rect x="2" y="8.9" width="12" height="1.6" rx="0.8"/>
+            <rect x="6.5" y="12.1" width="7.5" height="1.6" rx="0.8"/>
+          </svg>
+        </button>
+
+        <button class="neu-btn neu-icon-btn" data-cmd="indent" title="들여쓰기">⇥</button>
+        <button class="neu-btn neu-icon-btn" data-cmd="outdent" title="내어쓰기">⇤</button>
+
+        <div style="flex:1;"></div>
+
+        <!-- 스크랩북 전환 버튼 (개체 생성 시 잠금) -->
+        <button class="neu-btn" id="btnToggleScrapbook" title="메모장 ↔ 스크랩북 전환">⊞ 스크랩북</button>
+      </div>
+
+      <!-- 작업 공간 -->
+      <div class="workspace">
+        <div class="paper-sheet" id="memoEditor" contenteditable="true" spellcheck="false"></div>
+
+        <div class="scrapbook-wrapper" id="scrapbookWrapper">
+          <div class="scrapbook-controls">
+            <div class="scrapbook-controls-left">
+              <button class="neu-btn" id="btnSbAddText">+ 텍스트 박스</button>
+              <button class="neu-btn" id="btnSbAddImg">+ 이미지 삽입</button>
+              <button class="neu-btn" id="btnSbAddEmbed">임베드</button>
+              <input type="file" id="sbImageInput" accept="image/*" style="display:none;">
+            </div>
+            <div class="scrapbook-controls-right">
+              <span>스냅:</span>
+              <select class="neu-select" id="snapGridSelect">
+                <option value="10">10px</option>
+                <option value="20" selected>20px</option>
+                <option value="40">40px</option>
+                <option value="1">끄기 (1px)</option>
+              </select>
+            </div>
+          </div>
+          <div class="scrapbook-canvas" id="scrapbookCanvas"></div>
+        </div>
+      </div>
+
+      <!-- 하단 상태바: 보관 -> 줄, 열 -> 글자수 -->
+      <footer class="status-bar">
+        <div class="status-left">
+          <span>보관: <strong id="statusCount">0</strong>개</span>
+          <span>줄 <strong id="statusLine">1</strong>, 열 <strong id="statusCol">1</strong></span>
+          <span>글자수: <strong id="statusChars">0</strong>자</span>
+        </div>
+        <div id="statusSavedTime">준비됨</div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- 스크랩북 우클릭 컨텍스트 메뉴 -->
+<div class="context-menu" id="sbContextMenu">
+  <button class="dropdown-item" id="ctxPasteImage">클립보드 이미지 붙여넣기</button>
+  <button class="dropdown-item" id="ctxAddText">텍스트 박스 추가</button>
+  <button class="dropdown-item" id="ctxAddEmbed">임베드 추가</button>
+</div>
+
+<!-- 찾기 / 바꾸기 모달 -->
+<div class="modal-backdrop" id="findModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>찾기 / 바꾸기</span>
+      <button class="neu-btn neu-icon-btn" id="closeFindModal">✕</button>
+    </div>
+    <input type="text" class="neu-inset modal-input" id="findInput" placeholder="찾을 내용">
+    <input type="text" class="neu-inset modal-input" id="replaceInput" placeholder="바꿀 내용">
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="neu-btn" id="btnDoFind">다음 찾기</button>
+      <button class="neu-btn" id="btnDoReplace">바꾸기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카테고리 관리 모달 -->
+<div class="modal-backdrop" id="catModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>카테고리 관리</span>
+      <button class="neu-btn neu-icon-btn" id="closeCatModal">✕</button>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input type="text" class="neu-inset modal-input" id="newCatInput" placeholder="새 카테고리 이름">
+      <button class="neu-btn" id="btnAddCat">추가</button>
+    </div>
+    <div class="cat-manage-list" id="catManageList"></div>
+  </div>
+</div>
+
+<!-- 임베드 URL 입력 모달 -->
+<div class="modal-backdrop" id="embedModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>임베드 추가</span>
+      <button class="neu-btn neu-icon-btn" id="closeEmbedModal">✕</button>
+    </div>
+    <input type="text" class="neu-inset modal-input" id="embedUrlInput" placeholder="YouTube, Vimeo, 웹사이트 URL 또는 <iframe> 코드">
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="neu-btn" id="btnConfirmEmbed">삽입</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastMsg"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'neutype_memo_v3';
+  const BOOKMARK_CAT = '북마크';
+
+  let state = {
+    categories: [BOOKMARK_CAT, '미분류', '업무', '아이디어', '스크랩'],
+    notes: [],
+    activeNoteId: null,
+    filterCategory: 'ALL',
+    wordWrap: true,
+    formOpen: false
+  };
+
+  let searchIndex = {
+    lastQuery: '',
+    lastNoteIdx: -1
+  };
+
+  const el = {
+    netStatusBox: document.getElementById('netStatusBox'),
+    netStatusValue: document.getElementById('netStatusValue'),
+    formatToolbar: document.getElementById('formatToolbar'),
+    btnMenuForm: document.getElementById('btnMenuForm'),
+    noteTabList: document.getElementById('noteTabList'),
+    filterCategorySelect: document.getElementById('filterCategorySelect'),
+    noteCategorySelect: document.getElementById('noteCategorySelect'),
+    noteTitleInput: document.getElementById('noteTitleInput'),
+    memoEditor: document.getElementById('memoEditor'),
+    scrapbookWrapper: document.getElementById('scrapbookWrapper'),
+    scrapbookCanvas: document.getElementById('scrapbookCanvas'),
+    btnToggleScrapbook: document.getElementById('btnToggleScrapbook'),
+    snapGridSelect: document.getElementById('snapGridSelect'),
+    statusCount: document.getElementById('statusCount'),
+    statusLine: document.getElementById('statusLine'),
+    statusCol: document.getElementById('statusCol'),
+    statusChars: document.getElementById('statusChars'),
+    statusSavedTime: document.getElementById('statusSavedTime'),
+    toastMsg: document.getElementById('toastMsg'),
+    sbContextMenu: document.getElementById('sbContextMenu')
+  };
+
+  function getNowString() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function showToast(msg) {
+    el.toastMsg.textContent = msg;
+    el.toastMsg.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.toastMsg.classList.remove('show'), 2100);
+  }
+
+  // 온라인/오프라인 상태 표시 (OFFLINE LOCAL : OFF / ONLINE : ON)
+  function updateNetworkStatus() {
+    if (navigator.onLine) {
+      el.netStatusBox.innerHTML = `<span>ONLINE :</span> <strong>ON</strong>`;
+    } else {
+      el.netStatusBox.innerHTML = `<span>OFFLINE LOCAL :</span> <strong>OFF</strong>`;
+    }
+  }
+
+  window.addEventListener('online', updateNetworkStatus);
+  window.addEventListener('offline', updateNetworkStatus);
+
+  function saveState(updateStatus = true) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (updateStatus) {
+      el.statusSavedTime.textContent = `저장됨 (${getNowString().split(' ')[1]})`;
+    }
+  }
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed };
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    if (!Array.isArray(state.categories) || state.categories.length === 0) {
+      state.categories = [BOOKMARK_CAT, '미분류', '업무', '아이디어'];
+    } else if (!state.categories.includes(BOOKMARK_CAT)) {
+      state.categories.unshift(BOOKMARK_CAT);
+    }
+
+    if (!state.notes || state.notes.length === 0) {
+      createSampleNotes();
+    }
+    if (!state.activeNoteId || !state.notes.find(n => n.id === state.activeNoteId)) {
+      state.activeNoteId = state.notes[0].id;
+    }
+  }
+
+  function createSampleNotes() {
+    const now = getNowString();
+    state.notes = [
+      {
+        id: 'note_' + Date.now(),
+        title: now,
+        category: BOOKMARK_CAT,
+        htmlContent: '<b>NEUTYPE MEMO</b><br>첫 번째 줄입니다.<br>두 번째 줄 텍스트를 입력해 보세요.<br>세 번째 줄입니다.',
+        isScrapbook: false,
+        scrapItems: [],
+        updatedAt: now
+      }
+    ];
+    state.activeNoteId = state.notes[0].id;
+  }
+
+  function getActiveNote() {
+    return state.notes.find(n => n.id === state.activeNoteId);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[m]);
+  }
+
+  function renderCategories() {
+    const prevFilter = state.filterCategory;
+    el.filterCategorySelect.innerHTML = `<option value="ALL">전체 카테고리 (${state.notes.length})</option>`;
+    el.noteCategorySelect.innerHTML = '';
+
+    state.categories.forEach(cat => {
+      const count = state.notes.filter(n => n.category === cat).length;
+      const opt1 = document.createElement('option');
+      opt1.value = cat;
+      opt1.textContent = `${cat} (${count})`;
+      el.filterCategorySelect.appendChild(opt1);
+
+      const opt2 = document.createElement('option');
+      opt2.value = cat;
+      opt2.textContent = cat;
+      el.noteCategorySelect.appendChild(opt2);
+    });
+
+    el.filterCategorySelect.value = state.categories.includes(prevFilter) || prevFilter === 'ALL' ? prevFilter : 'ALL';
+    const active = getActiveNote();
+    if (active) {
+      el.noteCategorySelect.value = state.categories.includes(active.category) ? active.category : state.categories[0];
+    }
+  }
+
+  function renderTabs() {
+    el.noteTabList.innerHTML = '';
+    const filtered = state.filterCategory === 'ALL'
+      ? state.notes
+      : state.notes.filter(n => n.category === state.filterCategory);
+
+    filtered.forEach(note => {
+      const tab = document.createElement('div');
+      tab.className = 'note-tab' + (note.id === state.activeNoteId ? ' active' : '');
+
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = note.htmlContent || '';
+      const plain = note.isScrapbook
+        ? `[스크랩북 개체 ${(note.scrapItems || []).length}개]`
+        : (tempDiv.innerText.trim().split('\n')[0] || '내용 없음');
+
+      const isBookmarked = note.category === BOOKMARK_CAT;
+
+      tab.innerHTML = `
+        <button class="bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" title="북마크">★</button>
+        <div class="note-tab-header">
+          <div class="note-tab-title">${escapeHtml(note.title)}</div>
+        </div>
+        <div class="note-tab-meta">
+          <div class="note-tab-preview">${escapeHtml(plain)}</div>
+          <span class="note-tab-cat">${escapeHtml(note.category)}</span>
+          <button class="note-tab-del" title="메모 삭제">✕</button>
+        </div>
+      `;
+
+      // 북마크 버튼: 클릭 시 북마크 카테고리로 이동 (이미 북마크면 '미분류'로 전환)
+      tab.querySelector('.bookmark-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (note.category === BOOKMARK_CAT) {
+          note.category = state.categories.includes('미분류') ? '미분류' : state.categories[1] || BOOKMARK_CAT;
+          showToast('북마크가 해제되었습니다.');
+        } else {
+          note.category = BOOKMARK_CAT;
+          showToast('북마크 카테고리로 이동했습니다.');
+        }
+        saveState();
+        renderAll();
+      });
+
+      tab.addEventListener('click', () => {
+        syncCurrentNoteFromUI();
+        state.activeNoteId = note.id;
+        saveState(false);
+        renderAll();
+      });
+
+      tab.querySelector('.note-tab-del').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.notes.length <= 1) {
+          showToast('최소 1개의 메모는 유지되어야 합니다.');
+          return;
+        }
+        state.notes = state.notes.filter(n => n.id !== note.id);
+        if (state.activeNoteId === note.id) {
+          state.activeNoteId = state.notes[0].id;
+        }
+        saveState();
+        renderAll();
+        showToast('메모가 삭제되었습니다.');
+      });
+
+      el.noteTabList.appendChild(tab);
+    });
+
+    el.statusCount.textContent = state.notes.length;
+  }
+
+  function renderEditor() {
+    const note = getActiveNote();
+    if (!note) return;
+
+    el.noteTitleInput.value = note.title;
+    el.noteCategorySelect.value = state.categories.includes(note.category) ? note.category : state.categories[0];
+    el.memoEditor.classList.toggle('nowrap', !state.wordWrap);
+    document.getElementById('wrapStatusText').textContent = state.wordWrap ? 'ON' : 'OFF';
+    el.formatToolbar.classList.toggle('open', !!state.formOpen);
+    el.btnMenuForm.classList.toggle('active', !!state.formOpen);
+
+    if (note.isScrapbook) {
+      el.memoEditor.style.display = 'none';
+      el.scrapbookWrapper.classList.add('active');
+      el.btnToggleScrapbook.classList.add('active');
+      el.btnToggleScrapbook.textContent = '⊞ 스크랩북';
+      // 스크랩북에 개체가 하나라도 있으면 일반 메모장으로 복귀 불가
+      const hasItems = Array.isArray(note.scrapItems) && note.scrapItems.length > 0;
+      el.btnToggleScrapbook.disabled = hasItems;
+      el.btnToggleScrapbook.title = hasItems ? '개체가 추가된 스크랩북은 일반 메모장으로 돌아갈 수 없습니다.' : '일반 메모장으로 돌아가기';
+      renderScrapbookItems();
+    } else {
+      el.scrapbookWrapper.classList.remove('active');
+      el.memoEditor.style.display = 'block';
+      el.btnToggleScrapbook.classList.remove('active');
+      el.btnToggleScrapbook.disabled = false;
+      el.btnToggleScrapbook.textContent = '⊞ 스크랩북';
+      el.btnToggleScrapbook.title = '스크랩북으로 전환';
+      el.memoEditor.innerHTML = note.htmlContent || '';
+      bindEditorCheckboxes();
+    }
+
+    updateStatsFromSelectionOrDoc();
+  }
+
+  function renderAll() {
+    renderCategories();
+    renderTabs();
+    renderEditor();
+  }
+
+  function syncCurrentNoteFromUI() {
+    const note = getActiveNote();
+    if (!note) return;
+    note.title = el.noteTitleInput.value.trim() || getNowString();
+    note.category = el.noteCategorySelect.value;
+    if (!note.isScrapbook) {
+      note.htmlContent = el.memoEditor.innerHTML;
+    }
+  }
+
+  /* =========================================================
+     줄, 열, 글자 수 계산 (전체 메모 vs 드래그 선택 구간)
+     ========================================================= */
+  function extractLinesFromElement(rootEl) {
+    const lines = [];
+    let currentLine = '';
+
+    function walk(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const parts = node.nodeValue.split('\n');
+        currentLine += parts[0];
+        for (let i = 1; i < parts.length; i++) {
+          lines.push(currentLine);
+          currentLine = parts[i];
+        }
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = node.tagName;
+        if (tag === 'BR') {
+          lines.push(currentLine);
+          currentLine = '';
+          return;
+        }
+        const isBlock = ['DIV', 'P', 'H1', 'H2', 'H3', 'LI', 'BLOCKQUOTE'].includes(tag) || node.classList?.contains('memo-check-row');
+        if (isBlock && currentLine.length > 0) {
+          lines.push(currentLine);
+          currentLine = '';
+        }
+        for (const child of node.childNodes) {
+          walk(child);
+        }
+        if (isBlock) {
+          lines.push(currentLine);
+          currentLine = '';
+        }
+      }
+    }
+
+    walk(rootEl);
+    if (lines.length === 0) lines.push(currentLine);
+    else if (currentLine.length > 0) lines[lines.length - 1] += currentLine;
+    return lines;
+  }
+
+  function updateStatsFromSelectionOrDoc() {
+    const note = getActiveNote();
+    if (!note) return;
+
+    if (note.isScrapbook) {
+      const textOnly = (note.scrapItems || [])
+        .filter(i => i.type === 'text')
+        .map(i => {
+          const d = document.createElement('div');
+          d.innerHTML = i.html || '';
+          return d.innerText;
+        }).join('\n');
+      const sbLines = textOnly ? textOnly.split('\n') : [''];
+      el.statusLine.textContent = sbLines.length;
+      el.statusCol.textContent = sbLines[sbLines.length - 1].length + 1;
+      el.statusChars.textContent = textOnly.replace(/\n/g, '').length;
+      return;
+    }
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed && el.memoEditor.contains(sel.anchorNode) && el.memoEditor.contains(sel.focusNode)) {
+      // 사용자가 특정 구간을 드래그한 경우 -> 선택 영역 기준 줄, 열, 글자 수
+      const range = sel.getRangeAt(0);
+      const fragment = range.cloneContents();
+      const tempBox = document.createElement('div');
+      tempBox.appendChild(fragment);
+
+      const selLines = extractLinesFromElement(tempBox);
+      const lineCount = selLines.length;
+      const lastLineLen = selLines[selLines.length - 1].length;
+      const charCount = selLines.join('').length;
+
+      el.statusLine.textContent = lineCount;
+      el.statusCol.textContent = lastLineLen;
+      el.statusChars.textContent = charCount;
+      return;
+    }
+
+    // 기본: 메모장 전체 줄, 열, 글자 수
+    const allLines = extractLinesFromElement(el.memoEditor);
+    // 마지막 빈 줄 정리
+    while (allLines.length > 1 && allLines[allLines.length - 1] === '' && allLines[allLines.length - 2] === '') {
+      allLines.pop();
+    }
+    const totalLines = allLines.length;
+    const lastLine = allLines[totalLines - 1] || '';
+    const totalChars = allLines.join('').length;
+
+    el.statusLine.textContent = totalLines;
+    el.statusCol.textContent = lastLine.length + 1;
+    el.statusChars.textContent = totalChars;
+  }
+
+  /* =========================================================
+     체크박스 & 현재일시 삽입
+     ========================================================= */
+  function bindEditorCheckboxes() {
+    el.memoEditor.querySelectorAll('.memo-check-row').forEach(row => {
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (!cb) return;
+      cb.onchange = () => {
+        if (cb.checked) {
+          cb.setAttribute('checked', 'checked');
+          row.classList.add('checked');
+        } else {
+          cb.removeAttribute('checked');
+          row.classList.remove('checked');
+        }
+        syncCurrentNoteFromUI();
+        saveState();
+      };
+    });
+  }
+
+  document.getElementById('btnInsertCheckbox').addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    el.memoEditor.focus();
+    const rowHtml = `<div class="memo-check-row"><input type="checkbox"><span contenteditable="true">할 일</span></div>`;
+    document.execCommand('insertHTML', false, rowHtml);
+    bindEditorCheckboxes();
+    syncCurrentNoteFromUI();
+    saveState();
+    updateStatsFromSelectionOrDoc();
+  });
+
+  document.getElementById('btnInsertDatetime').addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    el.memoEditor.focus();
+    document.execCommand('insertText', false, getNowString());
+    syncCurrentNoteFromUI();
+    saveState();
+    updateStatsFromSelectionOrDoc();
+  });
+
+  /* =========================================================
+     스크랩북 (그리드 스냅, 스마트 가이드, 이미지 붙여넣기, 임베드)
+     ========================================================= */
+  let selectedSbItemId = null;
+
+  function renderScrapbookItems() {
+    const note = getActiveNote();
+    el.scrapbookCanvas.innerHTML = '';
+    if (!note || !note.scrapItems) return;
+
+    note.scrapItems.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'sb-item' + (item.id === selectedSbItemId ? ' selected' : '');
+      div.dataset.id = item.id;
+      div.style.left = item.x + 'px';
+      div.style.top = item.y + 'px';
+      div.style.width = item.w + 'px';
+      div.style.height = item.h + 'px';
+
+      const labelText = item.type === 'text' ? 'TEXT' : item.type === 'image' ? 'IMAGE' : 'EMBED';
+      const handle = document.createElement('div');
+      handle.className = 'sb-item-handle';
+      handle.innerHTML = `<span>${labelText}</span><span class="sb-item-del" title="삭제">✕</span>`;
+
+      handle.querySelector('.sb-item-del').addEventListener('click', (e) => {
+        e.stopPropagation();
+        note.scrapItems = note.scrapItems.filter(i => i.id !== item.id);
+        saveState();
+        renderAll();
+      });
+
+      div.appendChild(handle);
+
+      if (item.type === 'text') {
+        const content = document.createElement('div');
+        content.className = 'sb-text-content';
+        content.contentEditable = 'true';
+        content.innerHTML = item.html || '내용을 입력하세요';
+        content.addEventListener('input', () => {
+          item.html = content.innerHTML;
+          saveState();
+          updateStatsFromSelectionOrDoc();
+        });
+        content.addEventListener('focus', () => selectSbItem(item.id));
+        div.appendChild(content);
+      } else if (item.type === 'image') {
+        const img = document.createElement('img');
+        img.className = 'sb-img-content';
+        img.src = item.src;
+        div.appendChild(img);
+      } else if (item.type === 'embed') {
+        const iframe = document.createElement('iframe');
+        iframe.className = 'sb-embed-frame';
+        iframe.src = item.embedUrl;
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        div.appendChild(iframe);
+      }
+
+      const resizer = document.createElement('div');
+      resizer.className = 'sb-resize-handle';
+      div.appendChild(resizer);
+
+      div.addEventListener('mousedown', (e) => {
+        if (e.target.classList.contains('sb-item-del')) return;
+        selectSbItem(item.id);
+      });
+
+      handle.addEventListener('mousedown', (e) => {
+        if (e.target.classList.contains('sb-item-del')) return;
+        e.preventDefault();
+        selectSbItem(item.id);
+        startDragSbItem(e, item, div);
+      });
+
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        selectSbItem(item.id);
+        startResizeSbItem(e, item, div);
+      });
+
+      el.scrapbookCanvas.appendChild(div);
+    });
+  }
+
+  function selectSbItem(id) {
+    selectedSbItemId = id;
+    document.querySelectorAll('.sb-item').forEach(node => {
+      node.classList.toggle('selected', node.dataset.id === id);
+    });
+  }
+
+  function clearSnapGuides() {
+    el.scrapbookCanvas.querySelectorAll('.snap-guide-v, .snap-guide-h').forEach(g => g.remove());
+  }
+
+  function drawSnapGuide(type, pos) {
+    const g = document.createElement('div');
+    g.className = type === 'v' ? 'snap-guide-v' : 'snap-guide-h';
+    if (type === 'v') g.style.left = pos + 'px';
+    else g.style.top = pos + 'px';
+    el.scrapbookCanvas.appendChild(g);
+  }
+
+  function startDragSbItem(startEvent, item, domEl) {
+    const note = getActiveNote();
+    const startX = startEvent.clientX;
+    const startY = startEvent.clientY;
+    const origX = item.x;
+    const origY = item.y;
+    const grid = parseInt(el.snapGridSelect.value, 10) || 1;
+    const SNAP_THRESHOLD = 7;
+    const canvasW = el.scrapbookCanvas.clientWidth;
+    const canvasH = el.scrapbookCanvas.clientHeight;
+
+    function onMove(ev) {
+      clearSnapGuides();
+      let rawX = origX + (ev.clientX - startX);
+      let rawY = origY + (ev.clientY - startY);
+
+      let snappedX = grid > 1 ? Math.round(rawX / grid) * grid : rawX;
+      let snappedY = grid > 1 ? Math.round(rawY / grid) * grid : rawY;
+
+      const vTargets = [0, Math.round(canvasW / 2), canvasW];
+      const hTargets = [0, Math.round(canvasH / 2), canvasH];
+
+      (note.scrapItems || []).forEach(other => {
+        if (other.id === item.id) return;
+        vTargets.push(other.x, Math.round(other.x + other.w / 2), other.x + other.w);
+        hTargets.push(other.y, Math.round(other.y + other.h / 2), other.y + other.h);
+      });
+
+      let guideV = null;
+      for (const tx of vTargets) {
+        if (Math.abs(rawX - tx) <= SNAP_THRESHOLD) { snappedX = tx; guideV = tx; break; }
+        if (Math.abs((rawX + item.w / 2) - tx) <= SNAP_THRESHOLD) { snappedX = Math.round(tx - item.w / 2); guideV = tx; break; }
+        if (Math.abs((rawX + item.w) - tx) <= SNAP_THRESHOLD) { snappedX = tx - item.w; guideV = tx; break; }
+      }
+
+      let guideH = null;
+      for (const ty of hTargets) {
+        if (Math.abs(rawY - ty) <= SNAP_THRESHOLD) { snappedY = ty; guideH = ty; break; }
+        if (Math.abs((rawY + item.h / 2) - ty) <= SNAP_THRESHOLD) { snappedY = Math.round(ty - item.h / 2); guideH = ty; break; }
+        if (Math.abs((rawY + item.h) - ty) <= SNAP_THRESHOLD) { snappedY = ty - item.h; guideH = ty; break; }
+      }
+
+      snappedX = Math.max(0, snappedX);
+      snappedY = Math.max(0, snappedY);
+
+      if (guideV !== null) drawSnapGuide('v', guideV);
+      if (guideH !== null) drawSnapGuide('h', guideH);
+
+      item.x = snappedX;
+      item.y = snappedY;
+      domEl.style.left = snappedX + 'px';
+      domEl.style.top = snappedY + 'px';
+    }
+
+    function onUp() {
+      clearSnapGuides();
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      saveState();
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }
+
+  function startResizeSbItem(startEvent, item, domEl) {
+    const startX = startEvent.clientX;
+    const startY = startEvent.clientY;
+    const origW = item.w;
+    const origH = item.h;
+    const grid = parseInt(el.snapGridSelect.value, 10) || 1;
+
+    function onMove(ev) {
+      let rawW = origW + (ev.clientX - startX);
+      let rawH = origH + (ev.clientY - startY);
+      if (grid > 1) {
+        rawW = Math.round(rawW / grid) * grid;
+        rawH = Math.round(rawH / grid) * grid;
+      }
+      item.w = Math.max(110, rawW);
+      item.h = Math.max(60, rawH);
+      domEl.style.width = item.w + 'px';
+      domEl.style.height = item.h + 'px';
+    }
+
+    function onUp() {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      saveState();
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }
+
+  function addScrapbookText(html = '새 텍스트 카드', x = 40, y = 40) {
+    const note = getActiveNote();
+    if (!note) return;
+    if (!note.scrapItems) note.scrapItems = [];
+    const newItem = {
+      id: 'sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type: 'text',
+      x, y, w: 260, h: 140,
+      html
+    };
+    note.scrapItems.push(newItem);
+    selectedSbItemId = newItem.id;
+    saveState();
+    renderAll();
+  }
+
+  function addScrapbookImage(src, x = 60, y = 60) {
+    const note = getActiveNote();
+    if (!note) return;
+    if (!note.scrapItems) note.scrapItems = [];
+    const imgObj = new Image();
+    imgObj.onload = () => {
+      const ratio = imgObj.width / imgObj.height || 1;
+      const w = Math.min(340, Math.max(130, imgObj.width));
+      const h = Math.round(w / ratio) + 20;
+      const newItem = {
+        id: 'sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: 'image',
+        x, y, w, h,
+        src
+      };
+      note.scrapItems.push(newItem);
+      selectedSbItemId = newItem.id;
+      saveState();
+      renderAll();
+    };
+    imgObj.src = src;
+  }
+
+  function normalizeEmbedUrl(rawInput) {
+    const trimmed = rawInput.trim();
+    const iframeMatch = trimmed.match(/src=["']([^"']+)["']/i);
+    let url = iframeMatch ? iframeMatch[1] : trimmed;
+
+    // YouTube 주소 변환 (오류 153 방지를 위한 youtube-nocookie 및 파라미터 적용)
+    const ytWatchMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
+    if (ytWatchMatch) {
+      return `https://www.youtube-nocookie.com/embed/${ytWatchMatch[1]}?rel=0&modestbranding=1`;
+    }
+
+    // Vimeo 주소 변환
+    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) {
+      return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+    }
+
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'https://' + url;
+    }
+    return url;
+  }
+
+  function addScrapbookEmbed(rawUrl, x = 70, y = 70) {
+    const note = getActiveNote();
+    if (!note) return;
+    if (!note.scrapItems) note.scrapItems = [];
+    const embedUrl = normalizeEmbedUrl(rawUrl);
+    const newItem = {
+      id: 'sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type: 'embed',
+      x, y, w: 420, h: 260,
+      embedUrl
+    };
+    note.scrapItems.push(newItem);
+    selectedSbItemId = newItem.id;
+    saveState();
+    renderAll();
+  }
+
+  // 클립보드 이미지 붙여넣기 (Ctrl+V & 우클릭)
+  async function pasteImageFromClipboard(x = 60, y = 60) {
+    const note = getActiveNote();
+    if (!note || !note.isScrapbook) return;
+
+    if (navigator.clipboard && navigator.clipboard.read) {
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            const reader = new FileReader();
+            reader.onload = ev => addScrapbookImage(ev.target.result, x, y);
+            reader.readAsDataURL(blob);
+            return;
+          }
+        }
+        showToast('클립보드에 이미지가 없습니다.');
+      } catch (err) {
+        showToast('클립보드 권한을 확인하거나 Ctrl+V를 사용해 주세요.');
+      }
+    } else {
+      showToast('이 환경에서는 Ctrl+V로 이미지를 붙여넣어 주세요.');
+    }
+  }
+
+  window.addEventListener('paste', (e) => {
+    const note = getActiveNote();
+    if (!note || !note.isScrapbook) return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = ev => addScrapbookImage(ev.target.result);
+          reader.readAsDataURL(file);
+        }
+        break;
+      }
+    }
+  });
+
+  // 스크랩북 캔버스 우클릭 메뉴
+  let ctxPos = { x: 60, y: 60 };
+  el.scrapbookCanvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const rect = el.scrapbookCanvas.getBoundingClientRect();
+    ctxPos = {
+      x: Math.max(0, Math.round(e.clientX - rect.left)),
+      y: Math.max(0, Math.round(e.clientY - rect.top))
+    };
+    el.sbContextMenu.style.left = e.clientX + 'px';
+    el.sbContextMenu.style.top = e.clientY + 'px';
+    el.sbContextMenu.classList.add('show');
+  });
+
+  document.getElementById('ctxPasteImage').addEventListener('click', () => {
+    el.sbContextMenu.classList.remove('show');
+    pasteImageFromClipboard(ctxPos.x, ctxPos.y);
+  });
+
+  document.getElementById('ctxAddText').addEventListener('click', () => {
+    el.sbContextMenu.classList.remove('show');
+    addScrapbookText('새 텍스트 카드', ctxPos.x, ctxPos.y);
+  });
+
+  document.getElementById('ctxAddEmbed').addEventListener('click', () => {
+    el.sbContextMenu.classList.remove('show');
+    document.getElementById('embedModal').classList.add('show');
+    document.getElementById('embedUrlInput').focus();
+  });
+
+  /* =========================================================
+     상단 & 메뉴 줄 이벤트
+     ========================================================= */
+  function createNewNote() {
+    syncCurrentNoteFromUI();
+    const now = getNowString();
+    const defaultCat = state.filterCategory !== 'ALL' ? state.filterCategory : (state.categories.includes('미분류') ? '미분류' : state.categories[0]);
+    const newNote = {
+      id: 'note_' + Date.now(),
+      title: now,
+      category: defaultCat,
+      htmlContent: '',
+      isScrapbook: false,
+      scrapItems: [],
+      updatedAt: now
+    };
+    state.notes.unshift(newNote);
+    state.activeNoteId = newNote.id;
+    saveState();
+    renderAll();
+    el.memoEditor.focus();
+  }
+
+  document.getElementById('btnMenuNew').addEventListener('click', createNewNote);
+  document.getElementById('btnNewNote').addEventListener('click', createNewNote);
+
+  function setupDropdown(btnId, panelId) {
+    const btn = document.getElementById(btnId);
+    const panel = document.getElementById(panelId);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = panel.classList.contains('show');
+      document.querySelectorAll('.dropdown-panel').forEach(p => p.classList.remove('show'));
+      if (!isOpen) panel.classList.add('show');
+    });
+  }
+
+  setupDropdown('btnMenuFile', 'fileDropdownPanel');
+  setupDropdown('btnMenuEdit', 'editDropdownPanel');
+  setupDropdown('btnTextColor', 'textColorPanel');
+  setupDropdown('btnBgColor', 'bgColorPanel');
+
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.dropdown-panel').forEach(p => p.classList.remove('show'));
+    if (!e.target.closest('#sbContextMenu')) {
+      el.sbContextMenu.classList.remove('show');
+    }
+  });
+
+  // FORM 버튼: 서식 툴바 접기/펼치기
+  function toggleFormToolbar() {
+    state.formOpen = !state.formOpen;
+    el.formatToolbar.classList.toggle('open', state.formOpen);
+    el.btnMenuForm.classList.toggle('active', state.formOpen);
+    saveState(false);
+  }
+  document.getElementById('btnMenuForm').addEventListener('click', toggleFormToolbar);
+
+  // FILE -> 외부 저장
+  document.getElementById('fileExternalSave').addEventListener('click', () => {
+    const note = getActiveNote();
+    if (!note) return;
+    const plainText = note.isScrapbook
+      ? (note.scrapItems || []).filter(i => i.type === 'text').map(i => {
+          const d = document.createElement('div');
+          d.innerHTML = i.html || '';
+          return d.innerText;
+        }).join('\n\n')
+      : el.memoEditor.innerText;
+
+    const blob = new Blob([plainText], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    const safeTitle = (note.title || 'memo').replace(/[\\/:*?"<>|]/g, '_');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${safeTitle}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('외부(.txt) 파일로 저장되었습니다.');
+  });
+
+  // FILE -> 복원
+  document.getElementById('fileRestore').addEventListener('click', () => {
+    createSampleNotes();
+    saveState();
+    renderAll();
+    showToast('기본 상태로 복원되었습니다.');
+  });
+
+  // EDIT -> 자동 줄바꿈
+  document.getElementById('editWordWrap').addEventListener('click', () => {
+    state.wordWrap = !state.wordWrap;
+    el.memoEditor.classList.toggle('nowrap', !state.wordWrap);
+    document.getElementById('wrapStatusText').textContent = state.wordWrap ? 'ON' : 'OFF';
+    saveState(false);
+  });
+
+  // 찾기 / 바꾸기 (전체 메모 대상)
+  const findModal = document.getElementById('findModal');
+  document.getElementById('editFindReplace').addEventListener('click', () => {
+    findModal.classList.add('show');
+    document.getElementById('findInput').focus();
+  });
+  document.getElementById('closeFindModal').addEventListener('click', () => findModal.classList.remove('show'));
+
+  function noteContainsQuery(note, query) {
+    const d = document.createElement('div');
+    d.innerHTML = note.htmlContent || '';
+    const memoText = d.innerText || '';
+    const scrapText = (note.scrapItems || [])
+      .filter(i => i.type === 'text')
+      .map(i => {
+        const td = document.createElement('div');
+        td.innerHTML = i.html || '';
+        return td.innerText;
+      }).join(' ');
+    return (note.title + '\n' + memoText + '\n' + scrapText).includes(query);
+  }
+
+  document.getElementById('btnDoFind').addEventListener('click', () => {
+    syncCurrentNoteFromUI();
+    const query = document.getElementById('findInput').value;
+    if (!query) {
+      showToast('찾을 내용을 입력하세요.');
+      return;
+    }
+
+    if (searchIndex.lastQuery !== query) {
+      searchIndex.lastQuery = query;
+      searchIndex.lastNoteIdx = -1;
+    }
+
+    const total = state.notes.length;
+    let foundIdx = -1;
+    for (let offset = 1; offset <= total; offset++) {
+      const idx = (searchIndex.lastNoteIdx + offset) % total;
+      if (noteContainsQuery(state.notes[idx], query)) {
+        foundIdx = idx;
+        break;
+      }
+    }
+
+    if (foundIdx !== -1) {
+      searchIndex.lastNoteIdx = foundIdx;
+      state.activeNoteId = state.notes[foundIdx].id;
+      saveState(false);
+      renderAll();
+      window.find(query, false, false, true);
+      showToast(`"${query}" 단어가 포함된 메모를 찾았습니다. (${foundIdx + 1}/${total})`);
+    } else {
+      showToast(`전체 메모에서 "${query}"를 찾을 수 없습니다.`);
+    }
+  });
+
+  document.getElementById('btnDoReplace').addEventListener('click', () => {
+    syncCurrentNoteFromUI();
+    const findVal = document.getElementById('findInput').value;
+    const repVal = document.getElementById('replaceInput').value;
+
+    if (!findVal) {
+      showToast('찾을 내용을 입력하세요.');
+      return;
+    }
+
+    if (findVal && repVal) {
+      const replaceAll = confirm('전체 메모에서 일치하는 내용을 모두 바꾸시겠습니까?\n\n[확인] 전체 바꾸기 / [취소] 하나씩 바꾸기');
+      const escaped = findVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regexAll = new RegExp(escaped, 'g');
+      const regexOne = new RegExp(escaped);
+
+      if (replaceAll) {
+        let changedNotes = 0;
+        state.notes.forEach(n => {
+          const before = n.htmlContent || '';
+          const after = before.replace(regexAll, escapeHtml(repVal));
+          if (before !== after) {
+            n.htmlContent = after;
+            changedNotes++;
+          }
+        });
+        saveState();
+        renderAll();
+        showToast(`${changedNotes}개 메모에서 전체 바꾸기를 완료했습니다.`);
+      } else {
+        // 하나씩 바꾸기
+        let replacedOne = false;
+        for (const n of state.notes) {
+          const before = n.htmlContent || '';
+          if (regexOne.test(before)) {
+            n.htmlContent = before.replace(regexOne, escapeHtml(repVal));
+            state.activeNoteId = n.id;
+            replacedOne = true;
+            break;
+          }
+        }
+        if (replacedOne) {
+          saveState();
+          renderAll();
+          showToast('일치하는 항목 1개를 바꿨습니다.');
+        } else {
+          showToast('바꿀 대상을 찾지 못했습니다.');
+        }
+      }
+    } else {
+      showToast('찾을 내용과 바꿀 내용을 모두 입력해 주세요.');
+    }
+  });
+
+  // 카테고리 관리 모달
+  const catModal = document.getElementById('catModal');
+  function renderCatManageList() {
+    const list = document.getElementById('catManageList');
+    list.innerHTML = '';
+    state.categories.forEach((cat, idx) => {
+      const isBookmark = cat === BOOKMARK_CAT;
+      const row = document.createElement('div');
+      row.className = 'cat-manage-item';
+      row.innerHTML = `
+        <span>${escapeHtml(cat)}</span>
+        <div style="display:flex; gap:6px;">
+          ${!isBookmark ? `<button class="neu-btn" style="height:26px; min-height:26px; padding:0 8px; font-size:11px;" data-edit="${idx}">수정</button>` : ''}
+          ${!isBookmark ? `<button class="neu-btn" style="height:26px; min-height:26px; padding:0 8px; font-size:11px;" data-del="${idx}">삭제</button>` : ''}
+        </div>
+      `;
+      list.appendChild(row);
+    });
+
+    list.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.edit);
+        const oldName = state.categories[idx];
+        const newName = prompt('새 카테고리 이름을 입력하세요:', oldName);
+        if (newName && newName.trim() && newName.trim() !== oldName) {
+          const trimmed = newName.trim();
+          state.categories[idx] = trimmed;
+          state.notes.forEach(n => { if (n.category === oldName) n.category = trimmed; });
+          saveState();
+          renderCatManageList();
+          renderAll();
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.del);
+        const target = state.categories[idx];
+        state.categories.splice(idx, 1);
+        const fallback = state.categories[0] || BOOKMARK_CAT;
+        state.notes.forEach(n => { if (n.category === target) n.category = fallback; });
+        saveState();
+        renderCatManageList();
+        renderAll();
+      });
+    });
+  }
+
+  document.getElementById('fileCatManage').addEventListener('click', () => {
+    renderCatManageList();
+    catModal.classList.add('show');
+  });
+  document.getElementById('closeCatModal').addEventListener('click', () => catModal.classList.remove('show'));
+
+  document.getElementById('btnAddCat').addEventListener('click', () => {
+    const input = document.getElementById('newCatInput');
+    const val = input.value.trim();
+    if (!val) return;
+    if (state.categories.includes(val)) {
+      showToast('이미 존재하는 카테고리입니다.');
+      return;
+    }
+    state.categories.push(val);
+    input.value = '';
+    saveState();
+    renderCatManageList();
+    renderAll();
+  });
+
+  // 임베드 모달
+  const embedModal = document.getElementById('embedModal');
+  document.getElementById('btnSbAddEmbed').addEventListener('click', () => {
+    embedModal.classList.add('show');
+    document.getElementById('embedUrlInput').focus();
+  });
+  document.getElementById('closeEmbedModal').addEventListener('click', () => embedModal.classList.remove('show'));
+  document.getElementById('btnConfirmEmbed').addEventListener('click', () => {
+    const urlVal = document.getElementById('embedUrlInput').value.trim();
+    if (!urlVal) return;
+    addScrapbookEmbed(urlVal);
+    document.getElementById('embedUrlInput').value = '';
+    embedModal.classList.remove('show');
+  });
+
+  // 제목 / 카테고리 / 저장 / 새로고침
+  document.getElementById('btnApplyTimestamp').addEventListener('click', () => {
+    el.noteTitleInput.value = getNowString();
+    syncCurrentNoteFromUI();
+    saveState();
+    renderTabs();
+    showToast('현재 일시가 제목으로 적용되었습니다.');
+  });
+
+  document.getElementById('btnSaveNote').addEventListener('click', () => {
+    const note = getActiveNote();
+    if (!note) return;
+    if (!el.noteTitleInput.value.trim()) {
+      el.noteTitleInput.value = getNowString();
+    }
+    syncCurrentNoteFromUI();
+    note.updatedAt = getNowString();
+    saveState();
+    renderAll();
+    showToast('저장되었습니다.');
+  });
+
+  document.getElementById('btnRefresh').addEventListener('click', () => {
+    loadState();
+    renderAll();
+    showToast('새로고침 완료');
+  });
+
+  el.noteTitleInput.addEventListener('input', () => {
+    syncCurrentNoteFromUI();
+    saveState();
+    renderTabs();
+  });
+
+  el.noteCategorySelect.addEventListener('change', () => {
+    syncCurrentNoteFromUI();
+    saveState();
+    renderCategories();
+    renderTabs();
+  });
+
+  el.filterCategorySelect.addEventListener('change', () => {
+    state.filterCategory = el.filterCategorySelect.value;
+    renderTabs();
+  });
+
+  el.memoEditor.addEventListener('input', () => {
+    syncCurrentNoteFromUI();
+    saveState();
+    renderTabs();
+    updateStatsFromSelectionOrDoc();
+  });
+
+  ['keyup', 'mouseup', 'selectionchange'].forEach(evt => {
+    document.addEventListener(evt, () => {
+      if (document.activeElement === el.memoEditor || el.memoEditor.contains(window.getSelection()?.anchorNode)) {
+        updateStatsFromSelectionOrDoc();
+      }
+    });
+  });
+
+  // 서식 명령
+  document.querySelectorAll('.toolbar-row [data-cmd]').forEach(btn => {
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+      syncCurrentNoteFromUI();
+      saveState();
+    });
+  });
+
+  document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
+    document.execCommand('fontSize', false, e.target.value);
+    syncCurrentNoteFromUI();
+    saveState();
+  });
+
+  document.querySelectorAll('#textColorPanel [data-forecolor]').forEach(item => {
+    item.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      document.execCommand('foreColor', false, item.dataset.forecolor);
+      syncCurrentNoteFromUI();
+      saveState();
+    });
+  });
+
+  document.querySelectorAll('#bgColorPanel [data-hilitecolor]').forEach(item => {
+    item.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      document.execCommand('hiliteColor', false, item.dataset.hilitecolor);
+      syncCurrentNoteFromUI();
+      saveState();
+    });
+  });
+
+  // 스크랩북 전환 (개체 추가 시 일반 메모 복귀 불가)
+  el.btnToggleScrapbook.addEventListener('click', () => {
+    const note = getActiveNote();
+    if (!note) return;
+
+    if (!note.isScrapbook) {
+      syncCurrentNoteFromUI();
+      note.isScrapbook = true;
+      if (!Array.isArray(note.scrapItems)) note.scrapItems = [];
+      const plainText = el.memoEditor.innerText.trim();
+      if (note.scrapItems.length === 0 && plainText.length > 0) {
+        note.scrapItems.push({
+          id: 'sb_' + Date.now(),
+          type: 'text',
+          x: 40,
+          y: 40,
+          w: 360,
+          h: 180,
+          html: note.htmlContent
+        });
+      }
+      saveState();
+      renderAll();
+    } else {
+      if (note.scrapItems && note.scrapItems.length > 0) {
+        showToast('개체가 추가된 스크랩북은 일반 메모장으로 돌아갈 수 없습니다.');
+        return;
+      }
+      note.isScrapbook = false;
+      saveState();
+      renderAll();
+    }
+  });
+
+  document.getElementById('btnSbAddText').addEventListener('click', () => {
+    const offset = ((getActiveNote()?.scrapItems?.length || 0) * 20) % 160;
+    addScrapbookText('새 텍스트 메모', 40 + offset, 40 + offset);
+  });
+
+  const sbImageInput = document.getElementById('sbImageInput');
+  document.getElementById('btnSbAddImg').addEventListener('click', () => sbImageInput.click());
+  sbImageInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => addScrapbookImage(ev.target.result);
+    reader.readAsDataURL(file);
+    sbImageInput.value = '';
+  });
+
+  el.snapGridSelect.addEventListener('change', () => {
+    const g = parseInt(el.snapGridSelect.value, 10);
+    if (g > 1) {
+      el.scrapbookCanvas.style.backgroundImage = 'radial-gradient(#dcdcdc 1px, transparent 1px)';
+      el.scrapbookCanvas.style.backgroundSize = `${g}px ${g}px`;
+    } else {
+      el.scrapbookCanvas.style.backgroundImage = 'none';
+    }
+  });
+
+  // 단축키: Ctrl+S 저장, Ctrl+Shift+F 서식 툴바 토글
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      toggleFormToolbar();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      document.getElementById('btnSaveNote').click();
+    }
+  });
+
+  // 초기화
+  updateNetworkStatus();
+  loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
