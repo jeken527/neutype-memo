@@ -638,7 +638,10 @@
 
   /* 메모 제목 입력 칸: 길이를 줄여 고정하려면 flex: none 및 width 값 조정 */
   .title-input {
-    flex: 1;
+    flex: none;
+    width: 260px;
+    min-width: 260px;
+    max-width: 260px;
     padding: 0 12px;
     font-family: var(--font-mono);
     font-size: 13px;
