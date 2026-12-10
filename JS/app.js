@@ -14,7 +14,8 @@ let state = {
   searchQuery: '',
   wordWrap: true,
   formOpen: false,
-  sidebarHidden: false
+  sidebarHidden: false,
+  sortOrder: 'desc' // 'desc': 최근순, 'asc': 오래된순
 };
 
 let renderedNoteId = null;
@@ -34,7 +35,7 @@ let searchIndex = {
 };
 
 const el = {
-  netStatusIcon: document.getElementById('netStatusIcon'),
+  topStatusMsg: document.getElementById('topStatusMsg'),
   formatToolbar: document.getElementById('formatToolbar'),
   btnMenuForm: document.getElementById('btnMenuForm'),
   btnFabToggle: document.getElementById('btnFabToggle'),
@@ -43,6 +44,9 @@ const el = {
   cardSelectionBar: document.getElementById('cardSelectionBar'),
   btnSelDelete: document.getElementById('btnSelDelete'),
   btnSelHide: document.getElementById('btnSelHide'),
+  btnSelPin: document.getElementById('btnSelPin'),
+  btnSelSort: document.getElementById('btnSelSort'),
+  sortDropdownPanel: document.getElementById('sortDropdownPanel'),
   btnSelCancel: document.getElementById('btnSelCancel'),
   noteTabList: document.getElementById('noteTabList'),
   filterCategorySelect: document.getElementById('filterCategorySelect'),
@@ -57,18 +61,18 @@ const el = {
   btnToggleScrapbook: document.getElementById('btnToggleScrapbook'),
   btnSbConnectMode: document.getElementById('btnSbConnectMode'),
   snapGridSelect: document.getElementById('snapGridSelect'),
-  statusCount: document.getElementById('statusCount'),
   statusLine: document.getElementById('statusLine'),
   statusCol: document.getElementById('statusCol'),
   statusCharsNoSpace: document.getElementById('statusCharsNoSpace'),
   statusCharsWithSpace: document.getElementById('statusCharsWithSpace'),
-  statusSavedTime: document.getElementById('statusSavedTime'),
   toastMsg: document.getElementById('toastMsg'),
   sbContextMenu: document.getElementById('sbContextMenu')
 };
 
 
-/* utils.js — 공용 도구: 북마크 아이콘, 날짜/시간, 토스트, 네트워크 상태 */
+/* utils.js — 공용 도구: 북마크 아이콘, 날짜/시간, 상단 상태 메시지, 네트워크 상태 */
+
+let isOnlineStatus = typeof navigator !== 'undefined' ? Boolean(navigator.onLine) : true;
 
 /* 둥근 리본 북마크 SVG */
 function getBookmarkRibbonSvg(isBookmarked) {
@@ -102,22 +106,85 @@ function formatDuration(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+/* 제목에 날짜/시간이 기록되어 있으면 timestamp 반환, 줄글 제목이면 null 반환 */
+function parseTitleDateTime(title) {
+  if (typeof title !== 'string') return null;
+  const trimmed = title.trim();
+  if (!trimmed) return null;
+
+  const fullMatch = trimmed.match(
+    /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
+  );
+  if (!fullMatch) return null;
+
+  const year = Number(fullMatch[1]);
+  const month = Number(fullMatch[2]) - 1;
+  const day = Number(fullMatch[3]);
+  const hour = fullMatch[4] !== undefined ? Number(fullMatch[4]) : 0;
+  const minute = fullMatch[5] !== undefined ? Number(fullMatch[5]) : 0;
+  const second = fullMatch[6] !== undefined ? Number(fullMatch[6]) : 0;
+
+  const dateObj = new Date(year, month, day, hour, minute, second);
+  if (
+    dateObj.getFullYear() !== year ||
+    dateObj.getMonth() !== month ||
+    dateObj.getDate() !== day
+  ) {
+    return null;
+  }
+  return dateObj.getTime();
+}
+
+/* 최상단 타이틀 바 맨 오른쪽에 3~5초간 상태 메시지 출력 후 소멸 */
+function showTopStatus(msg, duration = 3800) {
+  if (!el.topStatusMsg) return;
+  const clampedDuration = Math.min(5000, Math.max(3000, Number(duration) || 3800));
+  el.topStatusMsg.textContent = msg || '';
+  if (!msg) {
+    el.topStatusMsg.classList.remove('show');
+    return;
+  }
+  el.topStatusMsg.classList.add('show');
+  clearTimeout(showTopStatus._t);
+  clearTimeout(showTopStatus._clearText);
+  showTopStatus._t = setTimeout(() => {
+    el.topStatusMsg.classList.remove('show');
+    showTopStatus._clearText = setTimeout(() => {
+      if (!el.topStatusMsg.classList.contains('show')) {
+        el.topStatusMsg.textContent = '';
+      }
+    }, 260);
+  }, clampedDuration);
+}
+
 function showToast(msg) {
+  if (!el.toastMsg) return;
   el.toastMsg.textContent = msg;
   el.toastMsg.classList.add('show');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => el.toastMsg.classList.remove('show'), 2100);
 }
 
+/* NET STATUS 확인 기능 유지 (와이파이 아이콘 삭제 대응) */
 function updateNetworkStatus() {
-  const online = navigator.onLine;
-  el.netStatusIcon.classList.toggle('is-online', online);
-  el.netStatusIcon.classList.toggle('is-offline', !online);
-  el.netStatusIcon.title = online ? '온라인 (Wi-Fi 연결됨)' : '오프라인';
+  isOnlineStatus = typeof navigator !== 'undefined' ? Boolean(navigator.onLine) : true;
+  document.documentElement.dataset.netStatus = isOnlineStatus ? 'online' : 'offline';
 }
 
-window.addEventListener('online', updateNetworkStatus);
-window.addEventListener('offline', updateNetworkStatus);
+function getNetworkStatus() {
+  updateNetworkStatus();
+  return isOnlineStatus;
+}
+
+window.addEventListener('online', () => {
+  updateNetworkStatus();
+  showTopStatus('ONLINE');
+});
+
+window.addEventListener('offline', () => {
+  updateNetworkStatus();
+  showTopStatus('OFFLINE');
+});
 
 
 /* storage.js — 저장/불러오기, 샘플 메모, 검색용 텍스트 */
@@ -126,7 +193,7 @@ function saveState(updateStatus = true) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (updateStatus) {
-      el.statusSavedTime.textContent = `저장됨 (${getNowString().split(' ')[1]})`;
+      showTopStatus(`저장됨 (${getNowString().split(' ')[1]})`);
     }
   } catch (err) {
     console.error('저장 실패:', err);
@@ -156,6 +223,7 @@ function loadState() {
     }
   }
   state.searchQuery = state.searchQuery || '';
+  state.sortOrder = state.sortOrder === 'asc' ? 'asc' : 'desc';
 
   state.categories = (Array.isArray(state.categories) ? state.categories : ['미분류', '업무', '아이디어', '스크랩'])
     .filter(c => c !== BOOKMARK_CAT);
@@ -175,6 +243,7 @@ function loadState() {
         bookmarked: typeof n.bookmarked === 'boolean' ? n.bookmarked : wasBookmarkCat,
         category: wasBookmarkCat ? (state.categories[0] || '미분류') : (n.category || state.categories[0] || '미분류'),
         hidden: Boolean(n.hidden),
+        pinned: Boolean(n.pinned),
         scrapItems: Array.isArray(n.scrapItems) ? n.scrapItems : [],
         scrapConnectors: Array.isArray(n.scrapConnectors) ? n.scrapConnectors : []
       };
@@ -201,6 +270,7 @@ function createSampleNotes() {
       scrapItems: [],
       scrapConnectors: [],
       hidden: false,
+      pinned: false,
       createdAt: now,
       updatedAt: now
     }
@@ -210,6 +280,11 @@ function createSampleNotes() {
 
 function getActiveNote() {
   return state.notes.find(n => n.id === state.activeNoteId);
+}
+
+/* 보관 개수 계산 기능 유지 (추후 별도 배치용) */
+function getVisibleNotesCount() {
+  return state.notes.filter(n => !n.hidden).length;
 }
 
 function escapeHtml(str) {
@@ -235,6 +310,12 @@ function getNoteSearchableText(note) {
       if (i.type === 'audio') {
         return i.title || '';
       }
+      if (i.type === 'link') {
+        return `${i.label || ''} ${i.url || ''}`;
+      }
+      if (i.type === 'code') {
+        return i.code || '';
+      }
       return '';
     }).join(' ');
   const bmLabel = note.bookmarked ? BOOKMARK_CAT : '';
@@ -242,7 +323,7 @@ function getNoteSearchableText(note) {
 }
 
 
-/* sidebar.js — 왼쪽 사이드바: 카테고리 필터, 메모 카드 목록, 선택 모드 */
+/* sidebar.js — 왼쪽 사이드바: 카테고리 필터, 메모 카드 목록, 선택 모드(삭제·숨김·고정·정렬) */
 
 function enterSelectionMode(initialNoteId) {
   selectionMode = true;
@@ -259,12 +340,37 @@ function exitSelectionMode() {
   selectionMode = false;
   selectedCardIds.clear();
   el.cardSelectionBar.classList.remove('open');
+  if (el.sortDropdownPanel) el.sortDropdownPanel.classList.remove('show');
   renderTabs();
+}
+
+/* 메모 정렬: 1) 상단 고정(pinned) 우선 2) 날짜/시간이 아닌 줄글 제목 메모 최상단 3) 제목 날짜/시간 기준 최근순/오래된순 */
+function sortNotesByCriteria(notesList, order = state.sortOrder) {
+  const isAsc = order === 'asc';
+  return [...notesList].sort((a, b) => {
+    const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+    if (pinDiff !== 0) return pinDiff;
+
+    const tsA = parseTitleDateTime(a.title);
+    const tsB = parseTitleDateTime(b.title);
+    const isTextTitleA = tsA === null;
+    const isTextTitleB = tsB === null;
+
+    if (isTextTitleA !== isTextTitleB) {
+      return isTextTitleA ? -1 : 1;
+    }
+
+    if (isTextTitleA && isTextTitleB) {
+      return String(a.title || '').localeCompare(String(b.title || ''), 'ko');
+    }
+
+    return isAsc ? tsA - tsB : tsB - tsA;
+  });
 }
 
 function renderCategories() {
   const prevFilter = state.filterCategory;
-  const visibleCount = state.notes.filter(n => !n.hidden).length;
+  const visibleCount = getVisibleNotesCount();
   const bookmarkCount = state.notes.filter(n => !n.hidden && n.bookmarked).length;
   const hiddenCount = state.notes.filter(n => n.hidden).length;
 
@@ -322,6 +428,14 @@ function renderTabs() {
     filtered = state.notes.filter(n => !n.hidden && n.category === state.filterCategory);
   }
 
+  filtered = sortNotesByCriteria(filtered, state.sortOrder);
+
+  if (el.sortDropdownPanel) {
+    el.sortDropdownPanel.querySelectorAll('[data-sort]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.sort === state.sortOrder);
+    });
+  }
+
   if (filtered.length === 0) {
     const emptyBox = document.createElement('div');
     emptyBox.style.padding = '18px 12px';
@@ -330,7 +444,7 @@ function renderTabs() {
     emptyBox.style.textAlign = 'center';
     emptyBox.textContent = q ? `"${state.searchQuery}" 검색 결과가 없습니다.` : '표시할 메모가 없습니다.';
     el.noteTabList.appendChild(emptyBox);
-    el.statusCount.textContent = state.notes.filter(n => !n.hidden).length;
+    getVisibleNotesCount();
     return;
   }
 
@@ -341,6 +455,7 @@ function renderTabs() {
       'note-tab' +
       (!selectionMode && note.id === state.activeNoteId ? ' active' : '') +
       (isCardSelected ? ' selected-card' : '') +
+      (note.pinned ? ' pinned-note' : '') +
       (note.hidden ? ' hidden-note-badge' : '');
 
     const tempDiv = document.createElement('div');
@@ -350,11 +465,11 @@ function renderTabs() {
       : (tempDiv.innerText.trim().split('\n')[0] || '내용 없음');
 
     const isBookmarked = Boolean(note.bookmarked);
+    const pinPrefix = note.pinned ? '<span class="note-pin-badge" title="상단 고정됨">📌</span>' : '';
 
-    /* 메모 카드 2번째 줄 카테고리 표기에 북마크 텍스트 제외 (아이콘으로 이미 표시됨) */
     tab.innerHTML = `
       <div class="note-tab-row1">
-        <div class="note-tab-title">${escapeHtml(note.title)}</div>
+        <div class="note-tab-title">${pinPrefix}${escapeHtml(note.title)}</div>
         <button class="bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" title="${isBookmarked ? '북마크 해제' : '북마크 추가'}">${getBookmarkRibbonSvg(isBookmarked)}</button>
       </div>
       <div class="note-tab-row2">
@@ -445,7 +560,7 @@ function renderTabs() {
     el.noteTabList.appendChild(tab);
   });
 
-  el.statusCount.textContent = state.notes.filter(n => !n.hidden).length;
+  getVisibleNotesCount();
 }
 
 /* 선택 모드 액션 바 버튼 핸들러 */
@@ -504,8 +619,51 @@ el.btnSelHide.addEventListener('click', () => {
   renderAll();
 });
 
+/* 선택 모드: 고정 버튼 */
+if (el.btnSelPin) {
+  el.btnSelPin.addEventListener('click', () => {
+    if (selectedCardIds.size === 0) {
+      showToast('선택된 메모가 없습니다.');
+      return;
+    }
+    const targets = state.notes.filter(n => selectedCardIds.has(n.id));
+    const allPinned = targets.every(n => n.pinned);
+    targets.forEach(n => {
+      n.pinned = !allPinned;
+    });
+    state.notes = sortNotesByCriteria(state.notes, state.sortOrder);
+    exitSelectionMode();
+    saveState();
+    renderAll();
+    showToast(!allPinned ? `${targets.length}개 메모를 상단에 고정했습니다.` : `${targets.length}개 메모의 상단 고정을 해제했습니다.`);
+  });
+}
 
-/* editor.js — 메모 작성란: 렌더링, 통계, 서식 버튼(제목/말머리/들여쓰기) */
+/* 선택 모드: 정렬 버튼 & 최근순/오래된순 드롭다운 */
+if (el.btnSelSort && el.sortDropdownPanel) {
+  el.btnSelSort.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = el.sortDropdownPanel.classList.contains('show');
+    document.querySelectorAll('.dropdown-panel, .more-popover-card').forEach(p => p.classList.remove('show'));
+    if (!isOpen) el.sortDropdownPanel.classList.add('show');
+  });
+
+  el.sortDropdownPanel.querySelectorAll('[data-sort]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const order = btn.dataset.sort === 'asc' ? 'asc' : 'desc';
+      state.sortOrder = order;
+      state.notes = sortNotesByCriteria(state.notes, order);
+      el.sortDropdownPanel.classList.remove('show');
+      saveState(false);
+      renderTabs();
+      showToast(order === 'desc' ? '최근순으로 정렬했습니다.' : '오래된순으로 정렬했습니다.');
+    });
+  });
+}
+
+
+/* editor.js — 메모 작성란: 렌더링, 통계, 서식 버튼(제목/말머리/들여쓰기), URL 자동 링크 */
 
 function renderEditor() {
   const note = getActiveNote();
@@ -698,6 +856,42 @@ function bindEditorCheckboxes() {
   });
 }
 
+/* URL(https://...) 입력 후 Space/Enter 시 자동 하이퍼링크 변환 */
+function autoLinkBeforeCaret(containerEl) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !sel.isCollapsed) return false;
+  const range = sel.getRangeAt(0);
+  const node = range.startContainer;
+  if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+  if (!containerEl.contains(node) || node.parentElement?.closest('a')) return false;
+
+  const textBefore = node.nodeValue.slice(0, range.startOffset);
+  const match = textBefore.match(/(https?:\/\/[^\s<>"']+)$/);
+  if (!match) return false;
+
+  const url = match[1];
+  const startIdx = range.startOffset - url.length;
+  const urlRange = document.createRange();
+  urlRange.setStart(node, startIdx);
+  urlRange.setEnd(node, range.startOffset);
+
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.textContent = url;
+
+  urlRange.deleteContents();
+  urlRange.insertNode(anchor);
+
+  const afterRange = document.createRange();
+  afterRange.setStartAfter(anchor);
+  afterRange.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(afterRange);
+  return true;
+}
+
 document.getElementById('btnInsertDatetime').addEventListener('mousedown', (e) => {
   e.preventDefault();
   el.memoEditor.focus();
@@ -711,28 +905,40 @@ document.getElementById('btnInsertDatetime').addEventListener('mousedown', (e) =
 const ed = el.memoEditor;
 const exec = (cmd, val = null) => document.execCommand(cmd, false, val);
 const afterEdit = () => { syncCurrentNoteFromUI(); saveState(); updateStatsFromSelectionOrDoc(); };
+const activeEditableRoot = () => {
+  const active = document.activeElement;
+  if (active && active.classList?.contains('sb-text-content')) return active;
+  return ed;
+};
 const selEl = () => { const n = window.getSelection().anchorNode; return n && (n.nodeType === 1 ? n : n.parentElement); };
-const currentLi = () => { const li = selEl()?.closest('li'); return li && ed.contains(li) ? li : null; };
+const currentLi = () => {
+  const root = activeEditableRoot();
+  const li = selEl()?.closest('li');
+  return li && root.contains(li) ? li : null;
+};
 const inHeading = () => exec_q('formatBlock') === 'h2';
 const exec_q = (cmd) => String(document.queryCommandValue(cmd)).toLowerCase();
 
 document.getElementById('btnHeading').addEventListener('mousedown', (e) => {
   e.preventDefault();
-  ed.focus();
+  const root = activeEditableRoot();
+  root.focus();
   exec('formatBlock', inHeading() ? 'div' : 'H2');
   afterEdit();
 });
 
 document.getElementById('btnClearFormat').addEventListener('mousedown', (e) => {
   e.preventDefault();
-  ed.focus();
+  const root = activeEditableRoot();
+  root.focus();
   if (inHeading()) exec('formatBlock', 'div');
   exec('removeFormat');
   afterEdit();
 });
 
 function applyList(kind) {
-  ed.focus();
+  const root = activeEditableRoot();
+  root.focus();
   const cur = currentLi()?.parentElement;
   const curKind = !cur ? null : cur.tagName === 'OL' ? 'ol' : cur.classList.contains('check-list') ? 'check' : 'ul';
   const cmd = kind === 'ol' ? 'insertOrderedList' : 'insertUnorderedList';
@@ -746,13 +952,14 @@ document.querySelectorAll('#bulletPanel [data-list]').forEach(item => {
 });
 
 function indentSel(dir) {
-  ed.focus();
+  const root = activeEditableRoot();
+  root.focus();
   const sel = window.getSelection();
   if (!sel.rangeCount) return;
   if (!currentLi() && !selEl()?.closest('blockquote')) {
-    if (selEl() === ed) exec('formatBlock', 'div');
+    if (selEl() === root) exec('formatBlock', 'div');
     const range = sel.getRangeAt(0);
-    const blocks = [...ed.querySelectorAll('div, p, h2')]
+    const blocks = [...root.querySelectorAll('div, p, h2')]
       .filter(b => range.intersectsNode(b) && !b.querySelector('div, p, h2, ul, ol, blockquote'));
     if (dir > 0 && blocks.some(b => b.classList.contains('out'))) {
       blocks.forEach(b => b.classList.remove('out'));
@@ -774,6 +981,11 @@ function indentSel(dir) {
 });
 
 ed.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') {
+    if (autoLinkBeforeCaret(ed)) {
+      afterEdit();
+    }
+  }
   if (e.key === 'Tab') {
     e.preventDefault();
     indentSel(e.shiftKey ? -1 : 1);
@@ -795,9 +1007,8 @@ ed.addEventListener('mousedown', (e) => {
 });
 
 
-/* scrapbook-core.js — 스크랩북: 연결선, 카드 목록 그리기 */
+/* scrapbook-core.js — 스크랩북: 연결선, 카드 목록 그리기 (투명 배경, 링크, 코드 조각 포함) */
 
-/* ==================== 스크랩북 로직 ==================== */
 let selectedSbItemId = null;
 
 function setConnectMode(active) {
@@ -921,6 +1132,109 @@ function handleCardConnectClick(itemId) {
   renderScrapbookConnectors();
 }
 
+/* 코드 구문 색상 강조 하이라이터 (검은 바탕용) */
+function highlightCodeSyntax(code) {
+  let html = escapeHtml(code || '');
+  const placeholders = [];
+  const stash = (cls, text) => {
+    const token = `__TOK_${placeholders.length}__`;
+    placeholders.push(`<span class="${cls}">${text}</span>`);
+    return token;
+  };
+
+  // 주석 & 문자열 먼저 분리
+  html = html.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*)/g, m => stash('tok-com', m));
+  html = html.replace(/(`[^`]*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, m => stash('tok-str', m));
+
+  // 키워드, 숫자, 함수 호출 강조
+  html = html.replace(
+    /\b(const|let|var|function|return|if|else|for|while|switch|case|break|continue|class|extends|new|import|from|export|default|async|await|try|catch|finally|throw|typeof|instanceof|def|elif|lambda|pass|True|False|None|public|private|static|void|int|float|double|boolean|String)\b/g,
+    '<span class="tok-kw">$1</span>'
+  );
+  html = html.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+  html = html.replace(/\b([a-zA-Z_$][\w$]*)(?=\s*\()/g, '<span class="tok-fn">$1</span>');
+
+  html = html.replace(/__TOK_(\d+)__/g, (_, idx) => placeholders[Number(idx)]);
+  return html;
+}
+
+function buildCodeCardContent(container, item) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sb-code-wrap';
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'sb-code-toolbar';
+  toolbar.innerHTML = `<span>CODE</span>`;
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'sb-code-toggle-btn';
+  toggleBtn.textContent = '편집';
+
+  const viewPre = document.createElement('pre');
+  viewPre.className = 'sb-code-view';
+  viewPre.innerHTML = highlightCodeSyntax(item.code || '// 코드를 입력하세요');
+
+  const editorArea = document.createElement('textarea');
+  editorArea.className = 'sb-code-editor';
+  editorArea.value = item.code || '// 코드를 입력하세요';
+  editorArea.style.display = 'none';
+  editorArea.spellcheck = false;
+
+  let editing = false;
+  const setEditing = (flag) => {
+    editing = flag;
+    if (editing) {
+      viewPre.style.display = 'none';
+      editorArea.style.display = 'block';
+      toggleBtn.textContent = '완료';
+      editorArea.focus();
+    } else {
+      item.code = editorArea.value;
+      viewPre.innerHTML = highlightCodeSyntax(item.code || '// 코드를 입력하세요');
+      editorArea.style.display = 'none';
+      viewPre.style.display = 'block';
+      toggleBtn.textContent = '편집';
+      saveState();
+    }
+  };
+
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setEditing(!editing);
+  });
+
+  viewPre.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    setEditing(true);
+  });
+
+  editorArea.addEventListener('input', () => {
+    item.code = editorArea.value;
+    saveState(false);
+  });
+
+  editorArea.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = editorArea.selectionStart;
+      const end = editorArea.selectionEnd;
+      editorArea.value = editorArea.value.slice(0, s) + '  ' + editorArea.value.slice(end);
+      editorArea.selectionStart = editorArea.selectionEnd = s + 2;
+      item.code = editorArea.value;
+    }
+  });
+
+  editorArea.addEventListener('mousedown', (e) => e.stopPropagation());
+  viewPre.addEventListener('mousedown', (e) => e.stopPropagation());
+
+  toolbar.appendChild(toggleBtn);
+  wrap.appendChild(toolbar);
+  wrap.appendChild(viewPre);
+  wrap.appendChild(editorArea);
+  container.appendChild(wrap);
+}
+
 function renderScrapbookItems() {
   const note = getActiveNote();
   el.sbItemsContainer.innerHTML = '';
@@ -946,12 +1260,18 @@ function renderScrapbookItems() {
       embed: 'EMBED',
       draw: 'DRAW',
       table: 'TABLE',
-      audio: 'AUDIO'
+      audio: 'AUDIO',
+      link: 'LINK',
+      code: 'CODE'
     };
     const labelText = item.label || labelMap[item.type] || 'CARD';
+    const linkBadgeHtml = item.linkUrl
+      ? `<a class="sb-item-link-badge" href="${escapeHtml(item.linkUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(item.linkUrl)}">🔗 링크</a>`
+      : '';
+
     const handle = document.createElement('div');
     handle.className = 'sb-item-handle';
-    handle.innerHTML = `<span>${escapeHtml(labelText)}</span><span class="sb-item-del" title="삭제">✕</span>`;
+    handle.innerHTML = `<span class="sb-item-title-group"><span>${escapeHtml(labelText)}</span>${linkBadgeHtml}</span><span class="sb-item-del" title="삭제">✕</span>`;
 
     handle.querySelector('.sb-item-del').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -959,6 +1279,7 @@ function renderScrapbookItems() {
       if (Array.isArray(note.scrapConnectors)) {
         note.scrapConnectors = note.scrapConnectors.filter(c => c.fromId !== item.id && c.toId !== item.id);
       }
+      if (selectedSbItemId === item.id) selectedSbItemId = null;
       saveState();
       renderAll();
     });
@@ -970,6 +1291,23 @@ function renderScrapbookItems() {
       content.className = 'sb-text-content';
       content.contentEditable = 'true';
       content.innerHTML = item.html || '내용을 입력하세요';
+      content.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          if (autoLinkBeforeCaret(content)) {
+            item.html = content.innerHTML;
+            saveState();
+          }
+        }
+      });
+      content.addEventListener('mousedown', (e) => {
+        const li = e.target;
+        if (li.tagName === 'LI' && li.closest('ul.check-list') && e.offsetX < 0) {
+          e.preventDefault();
+          li.classList.toggle('done');
+          item.html = content.innerHTML;
+          saveState();
+        }
+      });
       content.addEventListener('input', () => {
         item.html = content.innerHTML;
         saveState();
@@ -992,6 +1330,21 @@ function renderScrapbookItems() {
       iframe.allowFullscreen = true;
       iframe.referrerPolicy = 'strict-origin-when-cross-origin';
       div.appendChild(iframe);
+
+    } else if (item.type === 'link') {
+      const linkCard = document.createElement('a');
+      linkCard.className = 'sb-link-card';
+      linkCard.href = item.url;
+      linkCard.target = '_blank';
+      linkCard.rel = 'noopener noreferrer';
+      linkCard.innerHTML = `
+        <div class="sb-link-label">${escapeHtml(item.linkTitle || item.url)}</div>
+        <div class="sb-link-url">${escapeHtml(item.url)}</div>
+      `;
+      div.appendChild(linkCard);
+
+    } else if (item.type === 'code') {
+      buildCodeCardContent(div, item);
 
     } else if (item.type === 'draw') {
       buildDrawCardContent(div, item);
@@ -1019,8 +1372,14 @@ function renderScrapbookItems() {
       selectSbItem(item.id);
     });
 
+    div.addEventListener('dblclick', (e) => {
+      if (item.linkUrl && !e.target.closest('.sb-item-del') && !e.target.closest('.sb-text-content')) {
+        window.open(item.linkUrl, '_blank', 'noopener,noreferrer');
+      }
+    });
+
     handle.addEventListener('mousedown', (e) => {
-      if (e.target.classList.contains('sb-item-del')) return;
+      if (e.target.classList.contains('sb-item-del') || e.target.closest('.sb-item-link-badge')) return;
       if (connectMode) return;
       e.preventDefault();
       selectSbItem(item.id);
@@ -1042,7 +1401,6 @@ function renderScrapbookItems() {
 
 /* scrapbook-cards.js — 스크랩북: 그림판 / 표 / 오디오 카드 내부 기능 */
 
-/* 1) 흑백 그림판 카드 내부 UI & 드로잉 로직 */
 function buildDrawCardContent(container, item) {
   const wrap = document.createElement('div');
   wrap.className = 'sb-draw-wrap';
@@ -1106,8 +1464,7 @@ function buildDrawCardContent(container, item) {
   canvas.width = Math.max(200, item.w - 2);
   canvas.height = Math.max(120, item.h - 54);
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fdfdfd';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   if (item.dataUrl) {
     const img = new Image();
@@ -1117,8 +1474,7 @@ function buildDrawCardContent(container, item) {
 
   clearBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    ctx.fillStyle = '#fdfdfd';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     item.dataUrl = canvas.toDataURL('image/png');
     saveState();
   });
@@ -1174,7 +1530,6 @@ function buildDrawCardContent(container, item) {
   container.appendChild(wrap);
 }
 
-/* 2) 표(Table) 카드 내부 UI & 행/열 편집 로직 */
 function buildTableCardContent(container, item) {
   if (!Array.isArray(item.cells) || item.cells.length === 0) {
     item.cells = [
@@ -1262,7 +1617,6 @@ function buildTableCardContent(container, item) {
   container.appendChild(wrap);
 }
 
-/* 3) 음원 / 녹음 플레이어 카드 내부 UI & MediaRecorder 로직 */
 function buildAudioCardContent(container, item) {
   const wrap = document.createElement('div');
   wrap.className = 'sb-audio-wrap';
@@ -1430,7 +1784,47 @@ function buildAudioCardContent(container, item) {
 }
 
 
-/* scrapbook-tools.js — 스크랩북: 카드 이동·크기조절, 카드 추가, 붙여넣기, 우클릭 메뉴 */
+/* scrapbook-tools.js — 스크랩북: 플로팅 바 좌우 드래그, 카드 이동·크기조절, 개체 추가(링크/코드 포함), 우클릭 메뉴 */
+
+/* 스크랩북 하단 플로팅 바 좌우 드래그 이동 */
+(function initFloatingBarHorizontalDrag() {
+  const bar = el.sbFloatingBar;
+  const wrapper = el.scrapbookWrapper;
+  if (!bar || !wrapper) return;
+
+  let draggingBar = false;
+  let startX = 0;
+  let baseOffsetX = 0;
+
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, select, input, .more-popover-card, .dropdown-panel')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    draggingBar = true;
+    startX = e.clientX;
+    baseOffsetX = parseFloat(bar.style.getPropertyValue('--sb-bar-x')) || 0;
+    bar.classList.add('dragging');
+    bar.setPointerCapture(e.pointerId);
+  });
+
+  bar.addEventListener('pointermove', (e) => {
+    if (!draggingBar) return;
+    const maxShift = Math.max(0, (wrapper.clientWidth - bar.offsetWidth) / 2 - 12);
+    const rawShift = baseOffsetX + (e.clientX - startX);
+    const clampedShift = Math.max(-maxShift, Math.min(maxShift, rawShift));
+    bar.style.setProperty('--sb-bar-x', `${Math.round(clampedShift)}px`);
+  });
+
+  const stopBarDrag = (e) => {
+    if (!draggingBar) return;
+    draggingBar = false;
+    bar.classList.remove('dragging');
+    try { bar.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+
+  bar.addEventListener('pointerup', stopBarDrag);
+  bar.addEventListener('pointercancel', stopBarDrag);
+})();
 
 function selectSbItem(id) {
   selectedSbItemId = id;
@@ -1644,6 +2038,50 @@ function addScrapbookImage(src, x = 60, y = 60) {
   imgObj.src = src;
 }
 
+function normalizeHttpUrl(rawUrl) {
+  let url = (rawUrl || '').trim();
+  if (!url) return '';
+  if (!/^https?:\/\//i.test(url)) {
+    url = 'https://' + url;
+  }
+  return url;
+}
+
+function addScrapbookLink(rawUrl, linkTitle = '', x = 70, y = 70) {
+  const note = getActiveNote();
+  if (!note) return;
+  if (!note.scrapItems) note.scrapItems = [];
+  const url = normalizeHttpUrl(rawUrl);
+  if (!url) return;
+  const newItem = {
+    id: 'sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    type: 'link',
+    x, y, w: 280, h: 92,
+    url,
+    linkTitle: (linkTitle || '').trim() || url
+  };
+  note.scrapItems.push(newItem);
+  selectedSbItemId = newItem.id;
+  saveState();
+  renderAll();
+}
+
+function addScrapbookCode(code = '// 코드를 입력하세요\nfunction hello() {\n  return "SOFT MEMO";\n}', x = 70, y = 70) {
+  const note = getActiveNote();
+  if (!note) return;
+  if (!note.scrapItems) note.scrapItems = [];
+  const newItem = {
+    id: 'sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    type: 'code',
+    x, y, w: 340, h: 200,
+    code
+  };
+  note.scrapItems.push(newItem);
+  selectedSbItemId = newItem.id;
+  saveState();
+  renderAll();
+}
+
 function normalizeEmbedUrl(rawInput) {
   const trimmed = rawInput.trim();
   const iframeMatch = trimmed.match(/src=["']([^"']+)["']/i);
@@ -1781,10 +2219,23 @@ document.getElementById('ctxAddEmbed').addEventListener('click', () => {
   document.getElementById('embedUrlInput').focus();
 });
 
+if (document.getElementById('ctxAddLink')) {
+  document.getElementById('ctxAddLink').addEventListener('click', () => {
+    el.sbContextMenu.classList.remove('show');
+    openLinkModalForSelectionOrNew(ctxPos);
+  });
+}
 
-/* menu.js — 플로팅 버튼 메뉴, 드롭다운/팝오버, 외부 저장, 줄바꿈 */
+if (document.getElementById('ctxAddCode')) {
+  document.getElementById('ctxAddCode').addEventListener('click', () => {
+    el.sbContextMenu.classList.remove('show');
+    addScrapbookCode(undefined, ctxPos.x, ctxPos.y);
+  });
+}
 
-/* 좌측 하단 플로팅 버튼 & 세로 메뉴 이벤트 */
+
+/* menu.js — 플로팅 버튼 메뉴, 드롭다운/팝오버(다시 클릭 시 닫기 보장), 외부 저장, 줄바꿈 */
+
 el.btnFabToggle.addEventListener('click', (e) => {
   e.stopPropagation();
   const willOpen = !el.verticalMenuPopup.classList.contains('show');
@@ -1828,6 +2279,7 @@ function createNewNote() {
     scrapItems: [],
     scrapConnectors: [],
     hidden: false,
+    pinned: false,
     createdAt: now,
     updatedAt: now
   };
@@ -1841,19 +2293,24 @@ function createNewNote() {
 document.getElementById('btnMenuNew').addEventListener('click', createNewNote);
 document.getElementById('btnNewNote').addEventListener('click', createNewNote);
 
-/* Popover & Dropdown 초기화 */
+/* Popover & Dropdown 초기화 ('...' 버튼 및 미디어 버튼 재클릭 시 닫힘 보장) */
 function setupToolbarDropdown(btnId, panelId) {
   const btn = document.getElementById(btnId);
   const panel = document.getElementById(panelId);
+  if (!btn || !panel) return;
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = panel.classList.contains('show');
     if (!panel.closest('.more-popover-card')) {
-      document.querySelectorAll('.dropdown-panel, .more-popover-card').forEach(p => p.classList.remove('show'));
+      document.querySelectorAll('.dropdown-panel, .more-popover-card').forEach(p => {
+        if (p !== panel) p.classList.remove('show');
+      });
     } else {
-      panel.closest('.more-popover-card').querySelectorAll('.dropdown-panel').forEach(p => p.classList.remove('show'));
+      panel.closest('.more-popover-card').querySelectorAll('.dropdown-panel').forEach(p => {
+        if (p !== panel) p.classList.remove('show');
+      });
     }
-    if (!isOpen) panel.classList.add('show');
+    panel.classList.toggle('show', !isOpen);
   });
 }
 
@@ -1867,7 +2324,9 @@ document.getElementById('moreFormatPanel').addEventListener('click', (e) => e.st
 document.getElementById('sbMediaPanel').addEventListener('click', (e) => e.stopPropagation());
 
 document.addEventListener('click', (e) => {
-  document.querySelectorAll('.dropdown-panel, .more-popover-card').forEach(p => p.classList.remove('show'));
+  if (!e.target.closest('.dropdown-wrap')) {
+    document.querySelectorAll('.dropdown-panel, .more-popover-card').forEach(p => p.classList.remove('show'));
+  }
   if (!e.target.closest('#fabAnchor')) {
     el.verticalMenuPopup.classList.remove('show');
     el.btnFabToggle.classList.remove('active');
@@ -1891,10 +2350,10 @@ function saveExternal() {
   if (!note) return;
   const plainText = note.isScrapbook
     ? (note.scrapItems || []).filter(i => i.type === 'text').map(i => {
-        const d = document.createElement('div');
-        d.innerHTML = i.html || '';
-        return d.innerText;
-      }).join('\n\n')
+      const d = document.createElement('div');
+      d.innerHTML = i.html || '';
+      return d.innerText;
+    }).join('\n\n')
     : el.memoEditor.innerText;
 
   const blob = new Blob([plainText], { type: 'text/plain;charset=utf-8' });
@@ -1904,6 +2363,7 @@ function saveExternal() {
   a.download = `${safeTitle}.txt`;
   a.click();
   URL.revokeObjectURL(a.href);
+  showTopStatus(`외부 저장됨 (${getNowString().split(' ')[1]})`);
   showToast('외부(.txt) 파일로 저장되었습니다.');
 }
 document.getElementById('fileExternalSave').addEventListener('click', saveExternal);
@@ -1916,12 +2376,13 @@ document.getElementById('fileRestore').addEventListener('click', () => {
   showToast('기본 상태로 복원되었습니다.');
 });
 
-document.getElementById('btnStatusRefresh').addEventListener('click', () => {
+/* 새로고침 기능 유지 (하단 상태바 버튼이 없더라도 F5/새로고침 시 상단 타이틀 바 우측 안내) */
+function handleAppRefreshNotice() {
   syncCurrentNoteFromUI();
-  saveState();
+  saveState(false);
   renderAll();
-  showToast('새로고침 완료');
-});
+  showTopStatus(`새로고침됨 (${getNowString().split(' ')[1]})`);
+}
 
 document.getElementById('editWordWrap').addEventListener('click', () => {
   state.wordWrap = !state.wordWrap;
@@ -1931,7 +2392,7 @@ document.getElementById('editWordWrap').addEventListener('click', () => {
 });
 
 
-/* dialogs.js — 찾기/바꾸기, 카테고리 관리, 임베드 입력 창 */
+/* dialogs.js — 찾기/바꾸기, 카테고리 관리, 임베드/링크 입력 창 */
 
 const findModal = document.getElementById('findModal');
 document.getElementById('editFindReplace').addEventListener('click', () => {
@@ -2120,10 +2581,116 @@ document.getElementById('btnConfirmEmbed').addEventListener('click', () => {
   embedModal.classList.remove('show');
 });
 
+/* 링크 추가 및 선택된 개체(이미지/텍스트 등) 하이퍼링크 연결 모달 */
+const linkModal = document.getElementById('linkModal');
+let pendingLinkInsertPos = null;
+
+function openLinkModalForSelectionOrNew(customPos = null) {
+  const note = getActiveNote();
+  const targetItem = note?.scrapItems?.find(i => i.id === selectedSbItemId) || null;
+  const titleEl = document.getElementById('linkModalTitle');
+  const urlInput = document.getElementById('linkUrlInput');
+  const labelInput = document.getElementById('linkLabelInput');
+  const removeBtn = document.getElementById('btnRemoveLink');
+
+  pendingLinkInsertPos = customPos;
+
+  if (targetItem && targetItem.type !== 'link') {
+    titleEl.textContent = '선택 개체에 하이퍼링크 연결';
+    urlInput.value = targetItem.linkUrl || '';
+    labelInput.style.display = 'none';
+    removeBtn.style.display = targetItem.linkUrl ? 'inline-flex' : 'none';
+  } else if (targetItem && targetItem.type === 'link') {
+    titleEl.textContent = '링크 수정';
+    urlInput.value = targetItem.url || '';
+    labelInput.style.display = 'block';
+    labelInput.value = targetItem.linkTitle || '';
+    removeBtn.style.display = 'none';
+  } else {
+    titleEl.textContent = '링크 추가';
+    urlInput.value = '';
+    labelInput.style.display = 'block';
+    labelInput.value = '';
+    removeBtn.style.display = 'none';
+  }
+
+  linkModal.classList.add('show');
+  setTimeout(() => urlInput.focus(), 30);
+}
+
+if (document.getElementById('btnSbAddLink')) {
+  document.getElementById('btnSbAddLink').addEventListener('click', () => {
+    document.getElementById('sbMediaPanel').classList.remove('show');
+    openLinkModalForSelectionOrNew();
+  });
+}
+
+if (document.getElementById('closeLinkModal')) {
+  document.getElementById('closeLinkModal').addEventListener('click', () => {
+    linkModal.classList.remove('show');
+  });
+}
+
+if (document.getElementById('btnRemoveLink')) {
+  document.getElementById('btnRemoveLink').addEventListener('click', () => {
+    const note = getActiveNote();
+    const targetItem = note?.scrapItems?.find(i => i.id === selectedSbItemId);
+    if (targetItem) {
+      delete targetItem.linkUrl;
+      saveState();
+      renderAll();
+      showToast('하이퍼링크가 해제되었습니다.');
+    }
+    linkModal.classList.remove('show');
+  });
+}
+
+if (document.getElementById('btnConfirmLink')) {
+  document.getElementById('btnConfirmLink').addEventListener('click', () => {
+    const rawUrl = document.getElementById('linkUrlInput').value.trim();
+    const url = normalizeHttpUrl(rawUrl);
+    if (!url) {
+      showToast('링크 주소를 입력하세요.');
+      return;
+    }
+    const labelVal = document.getElementById('linkLabelInput').value.trim();
+    const note = getActiveNote();
+    const targetItem = note?.scrapItems?.find(i => i.id === selectedSbItemId) || null;
+
+    if (targetItem && targetItem.type !== 'link') {
+      targetItem.linkUrl = url;
+      saveState();
+      renderAll();
+      showToast('선택된 개체에 하이퍼링크가 연결되었습니다.');
+    } else if (targetItem && targetItem.type === 'link') {
+      targetItem.url = url;
+      targetItem.linkTitle = labelVal || url;
+      saveState();
+      renderAll();
+      showToast('링크가 수정되었습니다.');
+    } else {
+      const offset = ((note?.scrapItems?.length || 0) * 20) % 160;
+      const pos = pendingLinkInsertPos || { x: 70 + offset, y: 70 + offset };
+      addScrapbookLink(url, labelVal, pos.x, pos.y);
+      showToast('하이퍼링크 카드가 추가되었습니다.');
+    }
+
+    linkModal.classList.remove('show');
+  });
+}
+
+if (document.getElementById('btnSbAddCode')) {
+  document.getElementById('btnSbAddCode').addEventListener('click', () => {
+    document.getElementById('sbMediaPanel').classList.remove('show');
+    const offset = ((getActiveNote()?.scrapItems?.length || 0) * 20) % 160;
+    addScrapbookCode(undefined, 70 + offset, 70 + offset);
+    showToast('코드 조각이 추가되었습니다.');
+  });
+}
+
 
 /* media.js — 이미지/카메라/오디오 불러오기, 기존 메모 삽입 */
 
-/* 스크랩북 미디어 / 카메라 / 기존 메모 삽입 연결 */
 const sbImageInput = document.getElementById('sbImageInput');
 const sbCameraInput = document.getElementById('sbCameraInput');
 const sbAudioInput = document.getElementById('sbAudioInput');
@@ -2251,9 +2818,8 @@ document.getElementById('closeMemoPickModal').addEventListener('click', () => {
 });
 
 
-/* events.js — 저장 버튼, 사이드바 토글, 입력·서식 이벤트, 단축키 */
+/* events.js — 저장 버튼, 사이드바 토글, 입력·서식 이벤트, 단축키(F5 포함) */
 
-/* 일시적용 버튼: 메모가 가장 처음 작성됐을 때의 시각(createdAt)으로 제목 입력 */
 document.getElementById('btnApplyTimestamp').addEventListener('click', () => {
   const note = getActiveNote();
   if (!note) return;
@@ -2267,7 +2833,6 @@ document.getElementById('btnApplyTimestamp').addEventListener('click', () => {
   showToast('최초 작성 일시가 제목으로 적용되었습니다.');
 });
 
-/* 저장 버튼: 클릭 시 내부 저장, 1.5초 꾹 누르면 '외부 저장'으로 전환 */
 function saveInternal() {
   const note = getActiveNote();
   if (!note) return;
@@ -2276,7 +2841,7 @@ function saveInternal() {
   }
   syncCurrentNoteFromUI();
   note.updatedAt = getNowString();
-  saveState();
+  saveState(true);
   renderAll();
   showToast('내부 저장되었습니다.');
 }
@@ -2331,7 +2896,6 @@ el.btnSaveNote.addEventListener('click', () => {
   }
 });
 
-/* 사이드 메뉴 슬라이드 토글 버튼 */
 document.getElementById('btnToggleSidebar').addEventListener('click', () => {
   if (selectionMode) exitSelectionMode();
   state.sidebarHidden = !state.sidebarHidden;
@@ -2341,13 +2905,13 @@ document.getElementById('btnToggleSidebar').addEventListener('click', () => {
 
 el.noteTitleInput.addEventListener('input', () => {
   syncCurrentNoteFromUI();
-  saveState();
+  saveState(false);
   renderTabs();
 });
 
 el.noteCategorySelect.addEventListener('change', () => {
   syncCurrentNoteFromUI();
-  saveState();
+  saveState(false);
   renderCategories();
   renderTabs();
 });
@@ -2359,7 +2923,7 @@ el.filterCategorySelect.addEventListener('change', () => {
 
 el.memoEditor.addEventListener('input', () => {
   syncCurrentNoteFromUI();
-  saveState();
+  saveState(false);
   renderTabs();
   updateStatsFromSelectionOrDoc();
 });
@@ -2377,14 +2941,14 @@ document.querySelectorAll('.toolbar-row [data-cmd]').forEach(btn => {
     e.preventDefault();
     document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
     syncCurrentNoteFromUI();
-    saveState();
+    saveState(false);
   });
 });
 
 document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
   document.execCommand('fontSize', false, e.target.value);
   syncCurrentNoteFromUI();
-  saveState();
+  saveState(false);
 });
 
 document.querySelectorAll('#textColorPanel [data-forecolor]').forEach(item => {
@@ -2392,7 +2956,7 @@ document.querySelectorAll('#textColorPanel [data-forecolor]').forEach(item => {
     e.preventDefault();
     document.execCommand('foreColor', false, item.dataset.forecolor);
     syncCurrentNoteFromUI();
-    saveState();
+    saveState(false);
   });
 });
 
@@ -2401,7 +2965,7 @@ document.querySelectorAll('#bgColorPanel [data-hilitecolor]').forEach(item => {
     e.preventDefault();
     document.execCommand('hiliteColor', false, item.dataset.hilitecolor);
     syncCurrentNoteFromUI();
-    saveState();
+    saveState(false);
   });
 });
 
@@ -2426,7 +2990,7 @@ el.btnToggleScrapbook.addEventListener('click', () => {
         html: note.htmlContent
       });
     }
-    saveState();
+    saveState(false);
     renderAll();
   } else {
     if (note.scrapItems && note.scrapItems.length > 0) {
@@ -2435,7 +2999,7 @@ el.btnToggleScrapbook.addEventListener('click', () => {
     }
     setConnectMode(false);
     note.isScrapbook = false;
-    saveState();
+    saveState(false);
     renderAll();
   }
 });
@@ -2475,6 +3039,11 @@ el.snapGridSelect.addEventListener('change', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'F5') {
+    e.preventDefault();
+    handleAppRefreshNotice();
+    return;
+  }
   if (e.key === 'Escape') {
     if (connectMode) {
       setConnectMode(false);
@@ -2516,3 +3085,4 @@ window.addEventListener('keydown', (e) => {
 updateNetworkStatus();
 loadState();
 renderAll();
+showTopStatus(`새로고침됨 (${getNowString().split(' ')[1]})`);
