@@ -264,6 +264,17 @@ body {
   gap: 8px;
 }
 
+.top-status-msg {
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.top-status-msg.show {
+  opacity: 1;
+}
+
 /* 사이드 메뉴 슬라이드 토글 스위치 (꺼내기: 원 오른쪽 / 숨기기: 원 왼쪽) */
 .sidebar-toggle-switch {
   width: 50px;
