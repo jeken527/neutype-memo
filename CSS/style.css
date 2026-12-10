@@ -254,6 +254,7 @@ body {
   align-items: center;
   background: var(--bg-base);
   flex-shrink: 0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .top-left {
