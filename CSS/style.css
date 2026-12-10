@@ -245,7 +245,7 @@ body {
   padding: 0 12px;
 }
 
-/* 1. 최상단 타이틀바 */
+/* 1. 최상단 타이틀바 (하단 얇은 구분선 복원) */
 .top-bar {
   height: 56px;
   padding: 0 20px;
@@ -253,8 +253,8 @@ body {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   background: var(--bg-base);
-  flex-shrink: 0;
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .top-left {
@@ -262,17 +262,6 @@ body {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-}
-
-.top-status-msg {
-  font-size: 11px;
-  color: var(--text-muted);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.top-status-msg.show {
-  opacity: 1;
 }
 
 /* 사이드 메뉴 슬라이드 토글 스위치 (꺼내기: 원 오른쪽 / 숨기기: 원 왼쪽) */
@@ -331,23 +320,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  min-width: 0;
 }
 
-/* 와이파이 네트워크 상태 아이콘 (박스 해제) */
-.net-status-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.2s ease;
-  line-height: 1;
+/* 최상단 우측 임시 상태 메시지 (3~5초 출력 후 소멸) */
+.top-status-msg {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  pointer-events: none;
 }
 
-.net-status-icon.is-online {
-  color: #1a1a1a;
-}
-
-.net-status-icon.is-offline {
-  color: #d4d4d4;
+.top-status-msg.show {
+  opacity: 1;
 }
 
 /* 좌측 하단 플로팅 버튼 & 위로 펼쳐지는 세로 메뉴 바 */
@@ -535,6 +524,11 @@ body {
   background: #f3f3f3;
 }
 
+.dropdown-item.active {
+  background: #f0f0f0;
+  font-weight: 600;
+}
+
 .color-dot {
   width: 13px;
   height: 13px;
@@ -571,18 +565,17 @@ body {
   pointer-events: none;
 }
 
-/* 카드 2초 꾹 누름 선택 모드 액션 바 (흰색 메뉴 줄 & 아이콘 버튼) */
+/* 카드 선택 모드 액션 바 (흰 프레임/배경 없이 버튼만 표시) */
 .card-selection-bar {
   display: none;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   height: var(--ctrl-h);
-  padding: 0 8px;
-  border-radius: 9px;
-  background: #fdfdfd;
-  border: 1px solid #f0f0f0;
-  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  padding: 0 2px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   animation: slideDownFade 0.18s ease;
 }
 
@@ -602,16 +595,16 @@ body {
 }
 
 .sel-action-icon-btn {
-  width: 28px;
-  height: 26px;
-  min-width: 28px;
+  width: 30px;
+  height: 28px;
+  min-width: 30px;
   padding: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid #f0f0f0;
   background: #fdfdfd;
   color: #181818;
   cursor: pointer;
-  box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+  box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -622,13 +615,15 @@ body {
   background: #f7f7f7;
 }
 
-.sel-action-icon-btn:active {
+.sel-action-icon-btn:active,
+.sel-action-icon-btn.active {
   box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+  background: #f3f3f3;
 }
 
 .sel-exit-btn {
-  height: 26px;
-  min-height: 26px;
+  height: 28px;
+  min-height: 28px;
   padding: 0 7px;
   font-size: 11px;
   font-family: var(--font-mono);
@@ -650,7 +645,7 @@ body {
   flex-direction: column;
   gap: 10px;
   background: var(--bg-base);
-  z-index: 2;
+  z-index: 20;
 }
 
 .new-note-btn {
@@ -708,6 +703,10 @@ body {
   box-shadow: inset 3px 3px 7px #c5cad3, inset -3px -3px 7px #f4f6f9;
 }
 
+.note-tab.pinned-note {
+  border-left: 3px solid #1a1a1a;
+}
+
 .note-tab.hidden-note-badge {
   opacity: 0.72;
 }
@@ -727,6 +726,12 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+
+.note-pin-badge {
+  font-size: 10px;
+  color: #444444;
+  margin-right: 4px;
 }
 
 .note-tab-row2 {
@@ -969,6 +974,13 @@ body {
   text-align: center;
 }
 
+.paper-sheet a,
+.sb-text-content a {
+  color: #1d4ed8;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .paper-sheet:empty:before {
   content: "타자기로 타이핑하듯 자유롭게 기록하세요...";
   color: #aaaaaa;
@@ -992,7 +1004,7 @@ body {
   color: #888888;
 }
 
-/* 스크랩북 모드 UI (캔버스 내부 하단 중앙 플로팅 바) */
+/* 스크랩북 모드 UI (캔버스 안쪽 하단 공간 플로팅 바 + 좌우 드래그 지원) */
 .scrapbook-wrapper {
   flex: 1;
   display: none;
@@ -1013,6 +1025,7 @@ body {
   border: 1px solid #f2f2f2;
   box-shadow: inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light);
   overflow: auto;
+  padding-bottom: 72px;
   background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
   background-size: 20px 20px;
 }
@@ -1021,28 +1034,33 @@ body {
   cursor: crosshair;
 }
 
-/* 스크랩북 캔버스 내부 하단 중앙 고정 플로팅 바 */
+/* 스크랩북 작업 공간 안쪽 아래 플로팅 편집 바 (좌우 드래그 이동) */
 .sb-floating-bar {
-  position: sticky;
+  position: absolute;
   bottom: 14px;
-  left: 0;
-  right: 0;
-  width: fit-content;
+  left: 50%;
+  transform: translateX(calc(-50% + var(--sb-bar-x, 0px)));
+  width: max-content;
   max-width: calc(100% - 24px);
-  margin: 0 auto;
   z-index: 260;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(253, 253, 253, 0.94);
+  background: rgba(253, 253, 253, 0.95);
   backdrop-filter: blur(6px);
   border: 1px solid #ececec;
   box-shadow: 6px 8px 18px rgba(0, 0, 0, 0.08), -4px -4px 12px #ffffff;
+  cursor: grab;
   pointer-events: auto;
+  touch-action: none;
+}
+
+.sb-floating-bar.dragging {
+  cursor: grabbing;
 }
 
 .sb-floating-bar .pill-group {
@@ -1092,36 +1110,39 @@ body {
   pointer-events: none;
 }
 
+/* 스크랩북 개체 창: 투명 배경 + 표시줄 밑줄 제거 (제목·닫기·리사이즈 유지) */
 .sb-item {
   position: absolute;
-  background: #fdfdfd;
-  border: 1px solid #e6e6e6;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 10px;
-  box-shadow: 5px 5px 12px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+  box-shadow: none;
   min-width: 120px;
   min-height: 64px;
   display: flex;
   flex-direction: column;
-  transition: box-shadow 0.14s ease, border-color 0.14s ease;
+  transition: border-color 0.14s ease;
   z-index: 10;
 }
 
+.sb-item:hover {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
 .sb-item.selected {
-  border: 1.5px solid #444444;
-  box-shadow: 6px 6px 14px #d4d4d4, -4px -4px 10px var(--shadow-light);
+  border: 1.5px dashed #555555;
   z-index: 20;
 }
 
 .sb-item.connect-source {
   border: 2px dashed #1a1a1a;
-  box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.12);
   z-index: 25;
 }
 
 .sb-item-handle {
   height: 22px;
-  background: #fdfdfd;
-  border-bottom: 1px solid #f2f2f2;
+  background: transparent;
+  border-bottom: none;
   border-radius: 9px 9px 0 0;
   cursor: move;
   display: flex;
@@ -1129,8 +1150,31 @@ body {
   justify-content: space-between;
   padding: 0 8px;
   font-size: 10px;
-  color: #888888;
+  color: #777777;
   flex-shrink: 0;
+}
+
+.sb-item-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sb-item-link-badge {
+  font-size: 10px;
+  color: #1d4ed8;
+  text-decoration: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(29, 78, 216, 0.08);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sb-item-link-badge:hover {
+  background: rgba(29, 78, 216, 0.16);
 }
 
 .sb-item-del {
@@ -1145,15 +1189,61 @@ body {
 
 .sb-text-content {
   flex: 1;
-  padding: 10px 12px;
+  padding: 10px 14px;
   outline: none;
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.55;
   color: #1a1a1a;
+  background: transparent;
   user-select: text;
   overflow-y: auto;
   word-break: break-word;
+}
+
+/* 스크랩북 텍스트 창 내부 말머리(원형, 숫자, 체크 박스)가 가장자리에서 잘리지 않도록 본문 안쪽 정렬 */
+.sb-text-content ul,
+.sb-text-content ol {
+  padding-left: 1.7em;
+  margin-left: 0;
+  list-style-position: outside;
+}
+.sb-text-content ul { list-style: disc; }
+.sb-text-content ul ul { list-style: circle; }
+.sb-text-content ol { list-style: decimal; }
+.sb-text-content ol ol { list-style: lower-alpha; }
+
+.sb-text-content ul.check-list,
+.sb-text-content ul.check-list ul {
+  list-style: none;
+  padding-left: 1.7em;
+}
+.sb-text-content ul.check-list li {
+  position: relative;
+}
+.sb-text-content ul.check-list li::before {
+  content: '';
+  position: absolute;
+  left: -1.55em;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  border: 1.5px solid #222222;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sb-text-content ul.check-list li.done {
+  color: #888888;
+  text-decoration: line-through;
+}
+.sb-text-content ul.check-list li.done::before {
+  content: '✓';
+  background: #222222;
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 10px;
+  text-align: center;
 }
 
 .sb-img-content {
@@ -1170,9 +1260,112 @@ body {
   height: calc(100% - 22px);
   border: none;
   border-radius: 0 0 9px 9px;
-  background: #fdfdfd;
+  background: transparent;
   flex: 1;
 }
+
+/* 스크랩북 링크 개체 카드 */
+.sb-link-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 14px;
+  text-decoration: none;
+  color: var(--text-main);
+  border-radius: 8px;
+  background: rgba(253, 253, 253, 0.72);
+  border: 1px solid #e6e6e6;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.sb-link-card:hover {
+  border-color: #1d4ed8;
+}
+
+.sb-link-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d4ed8;
+  text-decoration: underline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-link-url {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 스크랩북 코드 조각 카드 (검은 바탕 + 구문 색상 강조) */
+.sb-code-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #141518;
+  color: #e6edf3;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #2b2f36;
+}
+
+.sb-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  background: #1c1e24;
+  font-size: 10px;
+  color: #9da5b4;
+  flex-shrink: 0;
+}
+
+.sb-code-toggle-btn {
+  border: 1px solid #383e4a;
+  background: #252830;
+  color: #d7dae0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sb-code-toggle-btn:hover {
+  background: #313642;
+}
+
+.sb-code-view,
+.sb-code-editor {
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  background: #141518;
+  color: #e6edf3;
+  border: none;
+  outline: none;
+  overflow: auto;
+  white-space: pre;
+  tab-size: 2;
+  user-select: text;
+  resize: none;
+}
+
+.sb-code-view .tok-kw { color: #ff7b72; font-weight: 600; }
+.sb-code-view .tok-str { color: #a5d6ff; }
+.sb-code-view .tok-com { color: #8b949e; font-style: italic; }
+.sb-code-view .tok-num { color: #79c0ff; }
+.sb-code-view .tok-fn { color: #d2a8ff; }
 
 /* 스크랩북 흑백 그림판 카드 */
 .sb-draw-wrap {
@@ -1189,8 +1382,7 @@ body {
   justify-content: space-between;
   gap: 4px;
   padding: 5px 8px;
-  background: #fafafa;
-  border-bottom: 1px solid #efefef;
+  background: rgba(250, 250, 250, 0.85);
   flex-shrink: 0;
 }
 
@@ -1238,7 +1430,7 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  background: #fdfdfd;
+  background: transparent;
   cursor: crosshair;
   touch-action: none;
 }
@@ -1257,8 +1449,7 @@ body {
   align-items: center;
   gap: 4px;
   padding: 5px 8px;
-  background: #fafafa;
-  border-bottom: 1px solid #efefef;
+  background: rgba(250, 250, 250, 0.85);
   flex-shrink: 0;
 }
 
@@ -1284,12 +1475,12 @@ body {
   user-select: text;
   vertical-align: top;
   word-break: break-word;
-  background: #fdfdfd;
+  background: rgba(253, 253, 253, 0.75);
   min-width: 48px;
 }
 
 .sb-table tr:first-child td {
-  background: #f6f6f6;
+  background: rgba(246, 246, 246, 0.85);
   font-weight: 600;
 }
 
@@ -1425,23 +1616,6 @@ body {
 
 .status-sep {
   color: #cccccc;
-}
-
-.status-refresh-btn {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  cursor: pointer;
-  padding: 2px 5px;
-  border-radius: 5px;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-
-.status-refresh-btn:hover {
-  color: #111111;
-  background: #f2f2f2;
 }
 
 .modal-backdrop {
