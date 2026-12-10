@@ -41,9 +41,6 @@ function showToast(msg) {
 
 function updateNetworkStatus() {
   const online = navigator.onLine;
-  el.netStatusIcon.classList.toggle('is-online', online);
-  el.netStatusIcon.classList.toggle('is-offline', !online);
-  el.netStatusIcon.title = online ? '온라인 (Wi-Fi 연결됨)' : '오프라인';
 }
 
 window.addEventListener('online', updateNetworkStatus);
