@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOFT MEMO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 1. 최상단 타이틀바: 맨 왼쪽 사이드바 토글 스위치, 중앙 SOFT MEMO + Wi-Fi 아이콘(박스 해제) -->
+  <header class="top-bar">
+    <div class="top-left">
+      <button type="button" class="sidebar-toggle-switch" id="btnToggleSidebar" title="사이드 메뉴 숨기기 / 꺼내기" aria-pressed="false">
+        <span class="sidebar-toggle-knob"></span>
+      </button>
+    </div>
+    <div class="top-center">
+      <div class="app-title">SOFT MEMO</div>
+      <span class="net-status-icon is-online" id="netStatusIcon" title="온라인">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+      </span>
+    </div>
+    <div class="top-right"></div>
+  </header>
+
+  <!-- 메인 바디 -->
+  <div class="main-body">
+    <!-- 좌측 사이드바 -->
+    <aside class="sidebar">
+      <div class="sidebar-sticky-top">
+        <button class="neu-btn new-note-btn" id="btnNewNote">[+] 새 메모 만들기</button>
+        <select class="neu-select" id="filterCategorySelect" title="카테고리 필터"></select>
+
+        <!-- 카드 2초 꾹 누름 선택 모드 액션 바 (흰색 배경, 삭제/숨김 아이콘 버튼) -->
+        <div class="card-selection-bar" id="cardSelectionBar" role="toolbar" aria-label="선택된 메모 작업">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="sel-action-icon-btn" id="btnSelDelete" title="선택된 메모 삭제">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+            </button>
+            <button type="button" class="sel-action-icon-btn" id="btnSelHide" title="선택된 메모 숨김 / 표시">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <button type="button" class="sel-exit-btn" id="btnSelCancel" title="선택 모드 종료">✕</button>
+        </div>
+      </div>
+      <div class="tab-list" id="noteTabList"></div>
+    </aside>
+
+    <!-- 우측 에디터 영역 -->
+    <main class="editor-area">
+      <div class="title-row">
+        <div class="title-group">
+          <select class="neu-select no-arrow" id="noteCategorySelect" title="메모 카테고리 지정"></select>
+          <input type="text" class="neu-inset title-input" id="noteTitleInput" placeholder="메모 제목 (비워두면 저장 일시 자동 지정)">
+          <button class="neu-btn" id="btnApplyTimestamp" title="메모가 처음 작성된 시각을 제목으로 적용">일시적용</button>
+        </div>
+        <button class="neu-btn" id="btnSaveNote" title="클릭: 내부 저장 / 1.5초 꾹 누르기: 외부 저장 전환">저장</button>
+      </div>
+
+      <!-- 서식 툴바 -->
+      <div class="toolbar-row" id="formatToolbar">
+        <!-- 1. 제목 / 본문, 말머리 -->
+        <div class="pill-group">
+          <button class="pill-btn" id="btnHeading" title="제목 ↔ 본문">H</button>
+          <div class="dropdown-wrap">
+            <button class="pill-btn" id="btnBullet" title="말머리">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="9" y1="6" x2="20" y2="6"></line>
+                <line x1="9" y1="12" x2="20" y2="12"></line>
+                <line x1="9" y1="18" x2="20" y2="18"></line>
+                <circle cx="4.5" cy="6" r="1.2" fill="currentColor"></circle>
+                <circle cx="4.5" cy="12" r="1.2" fill="currentColor"></circle>
+                <circle cx="4.5" cy="18" r="1.2" fill="currentColor"></circle>
+              </svg>
+            </button>
+            <div class="dropdown-panel" id="bulletPanel">
+              <button class="dropdown-item" data-list="ul"><span>원형 말머리</span><span>●</span></button>
+              <button class="dropdown-item" data-list="ol"><span>숫자 말머리</span><span>1.</span></button>
+              <button class="dropdown-item" data-list="check"><span>체크 박스</span><span>☐</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 글자 크기 -->
+        <div class="pill-group">
+          <select class="pill-select" id="fontSizeSelect" title="글자 크기">
+            <option value="2">12px</option>
+            <option value="3" selected>14px</option>
+            <option value="4">18px</option>
+            <option value="5">24px</option>
+            <option value="6">32px</option>
+          </select>
+        </div>
+
+        <!-- 3. 굵기, 기울기, 밑줄, 취소선 -->
+        <div class="pill-group">
+          <button class="pill-btn" data-cmd="bold" title="굵기 (Ctrl+B)"><b>B</b></button>
+          <button class="pill-btn" data-cmd="italic" title="기울기 (Ctrl+I)"><i>I</i></button>
+          <button class="pill-btn" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>U</u></button>
+          <button class="pill-btn" data-cmd="strikeThrough" title="취소선"><s>S</s></button>
+        </div>
+
+        <!-- 4. ... 생략 팝오버 버튼 -->
+        <div class="dropdown-wrap">
+          <button class="pill-circle-btn" id="btnMoreFormat" title="더 많은 서식 도구">⋯</button>
+          <div class="more-popover-card" id="moreFormatPanel">
+            <!-- 글자 / 서식: 글자 색, 배경 색, 서식 지우기, 줄바꿈 -->
+            <div class="popover-row">
+              <span class="popover-row-label">글자 / 서식</span>
+              <div class="pill-group">
+                <div class="dropdown-wrap">
+                  <button class="pill-btn" id="btnTextColor" title="글자 색">A</button>
+                  <div class="dropdown-panel" id="textColorPanel">
+                    <button class="dropdown-item" data-forecolor="#1a1a1a"><span>검은색</span><span class="color-dot" style="background:#1a1a1a;"></span></button>
+                    <button class="dropdown-item" data-forecolor="#777777"><span>회색</span><span class="color-dot" style="background:#777777;"></span></button>
+                    <button class="dropdown-item" data-forecolor="#ffffff"><span>흰색</span><span class="color-dot" style="background:#ffffff;"></span></button>
+                    <button class="dropdown-item" data-forecolor="#b91c1c"><span>붉은색</span><span class="color-dot" style="background:#b91c1c;"></span></button>
+                  </div>
+                </div>
+                <div class="dropdown-wrap">
+                  <button class="pill-btn" id="btnBgColor" title="배경 색">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                    </svg>
+                  </button>
+                  <div class="dropdown-panel" id="bgColorPanel">
+                    <button class="dropdown-item" data-hilitecolor="transparent"><span>없음</span><span class="color-dot" style="background:transparent;"></span></button>
+                    <button class="dropdown-item" data-hilitecolor="#dcdcdc"><span>회색</span><span class="color-dot" style="background:#dcdcdc;"></span></button>
+                    <button class="dropdown-item" data-hilitecolor="#1a1a1a"><span>검은색</span><span class="color-dot" style="background:#1a1a1a;"></span></button>
+                    <button class="dropdown-item" data-hilitecolor="#ffffff"><span>흰색</span><span class="color-dot" style="background:#ffffff;"></span></button>
+                    <button class="dropdown-item" data-hilitecolor="#fecaca"><span>붉은색</span><span class="color-dot" style="background:#fecaca;"></span></button>
+                  </div>
+                </div>
+                <button class="pill-btn" id="btnClearFormat" title="서식 지우기">Tx</button>
+                <button class="pill-btn active" id="editWordWrap" title="자동 줄바꿈 ON/OFF">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M3 12h15a3 3 0 0 1 0 6h-4"></path>
+                    <polyline points="16 16 14 18 16 20"></polyline>
+                    <line x1="3" y1="18" x2="10" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 정렬: 왼쪽 정렬, 가운데 정렬, 오른쪽 정렬 -->
+            <div class="popover-row">
+              <span class="popover-row-label">정렬</span>
+              <div class="pill-group">
+                <button class="pill-btn" data-cmd="justifyLeft" title="왼쪽 정렬">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="2" y="2.5" width="12" height="1.6" rx="0.8"/>
+                    <rect x="2" y="5.7" width="7.5" height="1.6" rx="0.8"/>
+                    <rect x="2" y="8.9" width="12" height="1.6" rx="0.8"/>
+                    <rect x="2" y="12.1" width="7.5" height="1.6" rx="0.8"/>
+                  </svg>
+                </button>
+                <button class="pill-btn" data-cmd="justifyCenter" title="가운데 정렬">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="2" y="2.5" width="12" height="1.6" rx="0.8"/>
+                    <rect x="4.25" y="5.7" width="7.5" height="1.6" rx="0.8"/>
+                    <rect x="2" y="8.9" width="12" height="1.6" rx="0.8"/>
+                    <rect x="4.25" y="12.1" width="7.5" height="1.6" rx="0.8"/>
+                  </svg>
+                </button>
+                <button class="pill-btn" data-cmd="justifyRight" title="오른쪽 정렬">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="2" y="2.5" width="12" height="1.6" rx="0.8"/>
+                    <rect x="6.5" y="5.7" width="7.5" height="1.6" rx="0.8"/>
+                    <rect x="2" y="8.9" width="12" height="1.6" rx="0.8"/>
+                    <rect x="6.5" y="12.1" width="7.5" height="1.6" rx="0.8"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 들여쓰기: 들여쓰기, 내어쓰기 -->
+            <div class="popover-row">
+              <span class="popover-row-label">들여쓰기</span>
+              <div class="pill-group">
+                <button class="pill-btn" id="btnIndent" title="들여쓰기 (Tab)">⇥</button>
+                <button class="pill-btn" id="btnOutdent" title="내어쓰기 (Shift+Tab)">⇤</button>
+              </div>
+            </div>
+
+            <!-- 기타: 일시 기록 -->
+            <div class="popover-row">
+              <span class="popover-row-label">기타</span>
+              <div class="pill-group">
+                <button class="pill-btn" id="btnInsertDatetime" title="일시 기록">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9.5"/>
+                    <polyline points="12 6.6 12 12 15.7 10.6"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:1;"></div>
+
+        <!-- 5. 스크랩북 -->
+        <div class="pill-group">
+          <button class="pill-btn" id="btnToggleScrapbook" title="메모장 ↔ 스크랩북 전환">⊞ 스크랩북</button>
+        </div>
+      </div>
+
+      <!-- 작업 공간 -->
+      <div class="workspace">
+        <div class="paper-sheet" id="memoEditor" contenteditable="true" spellcheck="false"></div>
+
+        <div class="scrapbook-wrapper" id="scrapbookWrapper">
+          <div class="scrapbook-canvas" id="scrapbookCanvas">
+            <div id="sbItemsContainer"></div>
+
+            <!-- 스크랩북 캔버스 내부 하단 중앙 고정 플로팅 편집 바 -->
+            <div class="sb-floating-bar" id="sbFloatingBar" role="toolbar" aria-label="스크랩북 편집 도구">
+              <!-- 1. 텍스트, 표, 그림판, 메모 -->
+              <div class="pill-group">
+                <button class="pill-btn" id="btnSbAddText" title="텍스트 추가">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="4 7 4 4 20 4 20 7"></polyline>
+                    <line x1="9" y1="20" x2="15" y2="20"></line>
+                    <line x1="12" y1="4" x2="12" y2="20"></line>
+                  </svg>
+                </button>
+                <button class="pill-btn" id="btnSbAddTable" title="표 추가">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <line x1="3" y1="9" x2="21" y2="9"></line>
+                    <line x1="3" y1="15" x2="21" y2="15"></line>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                    <line x1="15" y1="3" x2="15" y2="21"></line>
+                  </svg>
+                </button>
+                <button class="pill-btn" id="btnSbAddDraw" title="그림판 추가">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                    <path d="M2 2l7.586 7.586"></path>
+                  </svg>
+                </button>
+                <button class="pill-btn" id="btnSbAddMemo" title="메모 불러오기">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="13" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- 2. 미디어 (이미지: 파일 업로드/카메라, 오디오: 파일 업로드/녹음, 임베드) -->
+              <div class="dropdown-wrap">
+                <div class="pill-group">
+                  <button class="pill-btn" id="btnSbMediaMenu" title="미디어 (이미지 · 오디오 · 임베드)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                      <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="more-popover-card" id="sbMediaPanel">
+                  <!-- 이미지 -->
+                  <div class="popover-row">
+                    <span class="popover-row-label">이미지</span>
+                    <div class="pill-group">
+                      <button class="pill-btn" id="btnSbImgUpload" title="파일 업로드">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                          <polyline points="17 8 12 3 7 8"></polyline>
+                          <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                      </button>
+                      <button class="pill-btn" id="btnSbImgCamera" title="카메라">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                          <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 오디오 -->
+                  <div class="popover-row">
+                    <span class="popover-row-label">오디오</span>
+                    <div class="pill-group">
+                      <button class="pill-btn" id="btnSbAudioUpload" title="파일 업로드">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M9 18V5l12-2v13"></path>
+                          <circle cx="6" cy="18" r="3"></circle>
+                          <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                      </button>
+                      <button class="pill-btn" id="btnSbAudioRecord" title="녹음">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                          <line x1="12" y1="19" x2="12" y2="23"></line>
+                          <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 임베드 -->
+                  <div class="popover-row">
+                    <span class="popover-row-label">임베드</span>
+                    <div class="pill-group">
+                      <button class="pill-btn" id="btnSbAddEmbed" title="임베드 추가">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="16 18 22 12 16 6"></polyline>
+                          <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. 연결선 -->
+              <div class="pill-group">
+                <button class="pill-btn" id="btnSbConnectMode" title="연결선 (두 카드를 차례로 클릭)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="5" cy="19" r="3"></circle>
+                    <circle cx="19" cy="5" r="3"></circle>
+                    <line x1="7.2" y1="16.8" x2="16.8" y2="7.2"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- 4. 스냅 -->
+              <div class="pill-group" title="스냅 간격">
+                <span style="display:inline-flex; align-items:center; padding-left:7px; color:#555;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 15V7a6 6 0 0 1 12 0v8"></path>
+                    <line x1="6" y1="12" x2="9" y2="12"></line>
+                    <line x1="15" y1="12" x2="18" y2="12"></line>
+                  </svg>
+                </span>
+                <select class="pill-select" id="snapGridSelect" title="스냅 간격">
+                  <option value="10">10px</option>
+                  <option value="20" selected>20px</option>
+                  <option value="40">40px</option>
+                  <option value="1">끄기</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <input type="file" id="sbImageInput" accept="image/*" style="display:none;">
+          <input type="file" id="sbCameraInput" accept="image/*" capture="environment" style="display:none;">
+          <input type="file" id="sbAudioInput" accept="audio/*" style="display:none;">
+        </div>
+      </div>
+
+      <!-- 하단 상태바 -->
+      <footer class="status-bar">
+        <div class="status-left">
+          <span>보관 : <strong id="statusCount">0</strong>개</span>
+          <span class="status-sep">│</span>
+          <span id="statusSavedTime">저장됨</span>
+          <span>/</span>
+          <button type="button" class="status-refresh-btn" id="btnStatusRefresh" title="상태 및 목록 새로고침">새로고침</button>
+        </div>
+        <div class="status-right">
+          <span>줄: <strong id="statusLine">1</strong>행,</span>
+          <span>열: <strong id="statusCol">1</strong>열,</span>
+          <span>글자수: <strong id="statusCharsNoSpace">0</strong>자 (빈칸 포함: <strong id="statusCharsWithSpace">0</strong>자)</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 좌측 하단 플로팅 버튼 & 위로 펼쳐지는 세로 메뉴 바 -->
+  <div class="fab-anchor" id="fabAnchor">
+    <div class="vertical-menu-popup" id="verticalMenuPopup" role="menu" aria-label="세로 메뉴 바">
+      <input type="search" class="neu-inset v-search-input" id="menuSearchInput" placeholder="전체 메모 검색...">
+
+      <div class="v-menu-list">
+        <button class="v-menu-btn" id="btnMenuNew">
+          <span>NEW</span>
+          <span>+</span>
+        </button>
+
+        <button class="v-menu-btn" id="btnMenuFile">
+          <span>FILE</span>
+          <span>▾</span>
+        </button>
+        <div class="v-submenu" id="fileSubmenu">
+          <button class="v-menu-btn" id="fileCatManage"><span>카테고리 관리</span></button>
+          <button class="v-menu-btn" id="fileExternalSave"><span>외부 저장</span></button>
+          <button class="v-menu-btn" id="fileRestore"><span>복원</span></button>
+        </div>
+
+        <button class="v-menu-btn" id="btnMenuEdit">
+          <span>EDIT</span>
+          <span>▾</span>
+        </button>
+        <div class="v-submenu" id="editSubmenu">
+          <button class="v-menu-btn" id="editFindReplace"><span>찾기 / 바꾸기</span></button>
+        </div>
+
+        <button class="v-menu-btn" id="btnMenuForm" title="서식 툴바 접기/펼치기 (Ctrl+Shift+F)">
+          <span>FORM</span>
+          <span>⇄</span>
+        </button>
+      </div>
+    </div>
+
+    <button class="neu-btn fab-trigger-btn" id="btnFabToggle" title="메뉴 열기/닫기">≡</button>
+  </div>
+</div>
+
+<!-- 스크랩북 우클릭 컨텍스트 메뉴 -->
+<div class="context-menu" id="sbContextMenu">
+  <button class="dropdown-item" id="ctxPasteImage">클립보드 이미지 붙여넣기</button>
+  <button class="dropdown-item" id="ctxAddText">텍스트 박스 추가</button>
+  <button class="dropdown-item" id="ctxAddDraw">흑백 그림판 추가</button>
+  <button class="dropdown-item" id="ctxAddTable">표 추가</button>
+  <button class="dropdown-item" id="ctxAddAudio">오디오/녹음 추가</button>
+  <button class="dropdown-item" id="ctxAddEmbed">임베드 추가</button>
+</div>
+
+<!-- 찾기 / 바꾸기 모달 -->
+<div class="modal-backdrop" id="findModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>찾기 / 바꾸기</span>
+      <button class="neu-btn neu-icon-btn" id="closeFindModal">✕</button>
+    </div>
+    <input type="text" class="neu-inset modal-input" id="findInput" placeholder="찾을 내용">
+    <input type="text" class="neu-inset modal-input" id="replaceInput" placeholder="바꿀 내용">
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="neu-btn" id="btnDoFind">다음 찾기</button>
+      <button class="neu-btn" id="btnDoReplace">바꾸기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카테고리 관리 모달 -->
+<div class="modal-backdrop" id="catModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>카테고리 관리</span>
+      <button class="neu-btn neu-icon-btn" id="closeCatModal">✕</button>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input type="text" class="neu-inset modal-input" id="newCatInput" placeholder="새 카테고리 이름">
+      <button class="neu-btn" id="btnAddCat">추가</button>
+    </div>
+    <div class="cat-manage-list" id="catManageList"></div>
+  </div>
+</div>
+
+<!-- 임베드 URL 입력 모달 -->
+<div class="modal-backdrop" id="embedModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>임베드 추가</span>
+      <button class="neu-btn neu-icon-btn" id="closeEmbedModal">✕</button>
+    </div>
+    <input type="text" class="neu-inset modal-input" id="embedUrlInput" placeholder="YouTube, Vimeo, 웹사이트 URL 또는 <iframe> 코드">
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="neu-btn" id="btnConfirmEmbed">삽입</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카메라 촬영 모달 -->
+<div class="modal-backdrop" id="cameraModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>카메라 촬영</span>
+      <button class="neu-btn neu-icon-btn" id="closeCameraModal">✕</button>
+    </div>
+    <video id="cameraPreviewVideo" autoplay playsinline style="width:100%; border-radius:12px; background:#111; max-height:260px; object-fit:cover;"></video>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="neu-btn" id="btnCameraFileFallback">파일에서 선택</button>
+      <button class="neu-btn" id="btnCameraCapture">촬영하여 삽입</button>
+    </div>
+  </div>
+</div>
+
+<!-- 기존 메모 스크랩북 삽입 모달 -->
+<div class="modal-backdrop" id="memoPickModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>스크랩북에 메모 카드 추가</span>
+      <button class="neu-btn neu-icon-btn" id="closeMemoPickModal">✕</button>
+    </div>
+    <div class="cat-manage-list" id="memoPickList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toastMsg"></div>
+
+<script src="js/state.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/scrapbook-core.js"></script>
+<script src="js/scrapbook-cards.js"></script>
+<script src="js/scrapbook-tools.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/media.js"></script>
+<script src="js/events.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
